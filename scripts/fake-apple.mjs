@@ -1,5 +1,5 @@
 // Test stand-in for https://appleid.apple.com: discovery, JWKS, and the token endpoint.
-// Used by lib/appleSignInFlow.db.test.ts and by the manual end-to-end run:
+// Used by lib/appleSignIn.db.test.ts and by the manual end-to-end run:
 //   FAKE_APPLE=1 NODE_OPTIONS="--import ./scripts/fake-apple.mjs" AUTH_APPLE_ID=… next start
 // Plain JS with no dependencies: Node WebCrypto signs the id_token (RS256).
 

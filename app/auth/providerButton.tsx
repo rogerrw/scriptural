@@ -1,25 +1,29 @@
 'use client';
 
 import { signIn } from 'next-auth/react';
-import { FaApple } from 'react-icons/fa';
 import { Button } from '@/component-library/button';
 
 import { DEFAULT_LOGIN_REDIRECT } from '@/routes';
 
-const AppleLogin = () => {
+const ProviderButton = ({
+  provider,
+  children,
+}: {
+  provider: 'google' | 'apple';
+  children: React.ReactNode;
+}) => {
   return (
     <Button
       className="w-full"
       onClick={() =>
-        signIn('apple', {
+        signIn(provider, {
           callbackUrl: DEFAULT_LOGIN_REDIRECT,
         })
       }
     >
-      <FaApple />
-      Sign in with Apple
+      {children}
     </Button>
   );
 };
 
-export default AppleLogin;
+export default ProviderButton;

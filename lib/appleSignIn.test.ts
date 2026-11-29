@@ -1,48 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {
+  appleBaseUsername,
+  appleProfile,
+  appleProvider,
+  decideAppleSignIn,
+  isAppleConfigured,
+  pickUsername,
+} from './appleSignIn.ts';
 import { decideVerification, type Account, type World } from './verificationMail.ts';
 
 const ACCOUNT_EXISTS = '/auth/error?error=OAuthAccountNotLinked';
 const FALLBACK = 'Scriptural reader';
 const NOW = 1_700_000_000_000;
+const CONFIGURED = { AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: 'apple-secret' };
 
-type AppleEnv = { AUTH_APPLE_ID?: string; AUTH_APPLE_SECRET?: string };
+type ProfileInput = { sub: string; email?: string; user?: unknown };
 
-type AppleProfileInput = { sub: string; email?: string; user?: unknown };
-type AppleUser = { id: string; name: string; email: string | null; image: null };
-
-type StubDb = {
-  user: { findMany: (args: unknown) => Promise<{ name: string }[]> };
-};
-
-type ProviderLike = {
-  id: string;
-  authorization?: { params?: Record<string, string> };
-  options?: Record<string, unknown>;
-  [key: string]: unknown;
-};
-
-type AppleSignInModule = {
-  APPLE_FALLBACK_USERNAME: string;
-  ACCOUNT_EXISTS_REDIRECT: string;
-  isAppleConfigured(env: AppleEnv): boolean;
-  appleBaseUsername(user: unknown): string;
-  pickUsername(base: string, taken: Iterable<string>): string;
-  decideAppleSignIn(input: {
-    accountExists: boolean;
-    email: string | null | undefined;
-    emailTaken: boolean;
-  }): true | false | string;
-  appleProfile(db: StubDb): (profile: AppleProfileInput) => Promise<AppleUser>;
-  appleProvider(env: AppleEnv, db: StubDb): ProviderLike | null;
-};
-
-async function load(): Promise<AppleSignInModule> {
-  return (await import('./appleSignIn.ts')) as unknown as AppleSignInModule;
-}
-
-function stubDb(names: string[]): StubDb {
-  return { user: { findMany: async () => names.map((name) => ({ name })) } };
+function stubDb(names: string[]) {
+  const findMany = async () => names.map((name) => ({ name }));
+  return { user: { findMany } } as unknown as Parameters<typeof appleProfile>[0];
 }
 
 function appleUser(first: string | undefined, last: string | undefined) {
@@ -50,126 +27,68 @@ function appleUser(first: string | undefined, last: string | undefined) {
 }
 
 // The Auth.js Apple provider keeps caller settings under `options` until core merges them.
-function setting(provider: ProviderLike, key: string): unknown {
-  return provider.options?.[key] ?? provider[key];
+function setting(provider: object, key: string): unknown {
+  const raw = provider as { options?: Record<string, unknown> } & Record<string, unknown>;
+  return raw.options?.[key] ?? raw[key];
 }
 
-test('the exported constants match the product text', async () => {
-  const apple = await load();
-  assert.equal(apple.APPLE_FALLBACK_USERNAME, FALLBACK);
-  assert.equal(apple.ACCOUNT_EXISTS_REDIRECT, ACCOUNT_EXISTS);
-});
-
-test('Apple is configured when both variables are set', async () => {
-  const { isAppleConfigured } = await load();
-  assert.equal(
-    isAppleConfigured({ AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: 'apple-secret' }),
-    true,
-  );
-});
-
-test('Apple is not configured when a variable is empty or missing', async () => {
-  const { isAppleConfigured } = await load();
-  const rows: AppleEnv[] = [
+test('Apple is configured only when both variables are set and not blank', () => {
+  assert.equal(isAppleConfigured(CONFIGURED), true);
+  const rows: NodeJS.ProcessEnv[] = [
     { AUTH_APPLE_ID: '', AUTH_APPLE_SECRET: '' },
     { AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: '' },
     { AUTH_APPLE_ID: '', AUTH_APPLE_SECRET: 'apple-secret' },
     { AUTH_APPLE_ID: 'app.scriptural' },
     { AUTH_APPLE_SECRET: 'apple-secret' },
+    { AUTH_APPLE_ID: '  ', AUTH_APPLE_SECRET: 'apple-secret' },
+    { AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: '\t\n' },
     {},
   ];
   for (const env of rows) {
     assert.equal(isAppleConfigured(env), false, JSON.stringify(env));
-  }
-});
-
-test('whitespace-only values do not count as configured', async () => {
-  const { isAppleConfigured } = await load();
-  assert.equal(
-    isAppleConfigured({ AUTH_APPLE_ID: '  ', AUTH_APPLE_SECRET: 'apple-secret' }),
-    false,
-  );
-  assert.equal(
-    isAppleConfigured({ AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: '\t\n' }),
-    false,
-  );
-});
-
-test('isAppleConfigured reads a process.env-shaped object', async () => {
-  const { isAppleConfigured } = await load();
-  const env: NodeJS.ProcessEnv = {
-    NODE_ENV: 'test',
-    AUTH_APPLE_ID: 'app.scriptural',
-    AUTH_APPLE_SECRET: 'apple-secret',
-  };
-  assert.equal(isAppleConfigured(env), true);
-});
-
-test('no Apple provider is registered when a variable is missing', async () => {
-  const { appleProvider } = await load();
-  const rows: AppleEnv[] = [
-    { AUTH_APPLE_ID: '', AUTH_APPLE_SECRET: '' },
-    { AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: '' },
-    { AUTH_APPLE_ID: '', AUTH_APPLE_SECRET: 'apple-secret' },
-    { AUTH_APPLE_ID: ' ', AUTH_APPLE_SECRET: ' ' },
-    {},
-  ];
-  for (const env of rows) {
     assert.equal(appleProvider(env, stubDb([])), null, JSON.stringify(env));
   }
 });
 
-test('the configured Apple provider uses the env credentials and form_post', async () => {
-  const { appleProvider } = await load();
-  const provider = appleProvider(
-    { AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: 'apple-secret' },
-    stubDb([]),
-  );
+test('the configured Apple provider uses the env credentials, form_post, and the app profile', async () => {
+  const provider = appleProvider(CONFIGURED, stubDb(['Ada Lovelace']));
   assert.ok(provider);
   assert.equal(provider.id, 'apple');
   assert.equal(setting(provider, 'clientId'), 'app.scriptural');
   assert.equal(setting(provider, 'clientSecret'), 'apple-secret');
-  assert.equal(provider.authorization?.params?.scope, 'name email');
-  assert.equal(provider.authorization?.params?.response_mode, 'form_post');
-});
+  const params = (provider.authorization as { params?: Record<string, string> }).params;
+  assert.equal(params?.scope, 'name email');
+  assert.equal(params?.response_mode, 'form_post');
 
-test('the configured Apple provider maps profiles with the app rules, not the default', async () => {
-  const { appleProvider } = await load();
-  const provider = appleProvider(
-    { AUTH_APPLE_ID: 'app.scriptural', AUTH_APPLE_SECRET: 'apple-secret' },
-    stubDb(['Ada Lovelace']),
+  const profile = setting(provider, 'profile') as (input: ProfileInput) => Promise<unknown>;
+  assert.deepEqual(
+    await profile({
+      sub: '001234.ada',
+      email: 'ada@example.com',
+      user: appleUser('Ada', 'Lovelace'),
+    }),
+    { id: '001234.ada', name: 'Ada Lovelace 2', email: 'ada@example.com', image: null },
   );
-  assert.ok(provider);
-  const profile = setting(provider, 'profile') as (input: AppleProfileInput) => Promise<AppleUser>;
-  assert.equal(typeof profile, 'function');
-  const user = await profile({
-    sub: '001234.ada',
-    email: 'ada@example.com',
-    user: appleUser('Ada', 'Lovelace'),
-  });
-  assert.deepEqual(user, {
-    id: '001234.ada',
-    name: 'Ada Lovelace 2',
-    email: 'ada@example.com',
-    image: null,
-  });
 });
 
-test('the base username follows the name Apple sends', async () => {
-  const { appleBaseUsername } = await load();
-  const rows: [string, string, string][] = [
+test('the base username follows the name Apple sends', () => {
+  const rows: [string | undefined, string | undefined, string][] = [
     ['Ada', 'Lovelace', 'Ada Lovelace'],
     ['Ada', '', 'Ada'],
     ['', 'Lovelace', 'Lovelace'],
     ['', '', FALLBACK],
+    ['Ada', undefined, 'Ada'],
+    [undefined, 'Lovelace', 'Lovelace'],
+    ['  Ada ', ' Lovelace ', 'Ada Lovelace'],
+    ['  Ada ', ' ', 'Ada'],
+    [' ', '\t', FALLBACK],
   ];
   for (const [first, last, expected] of rows) {
     assert.equal(appleBaseUsername(appleUser(first, last)), expected, `${first}/${last}`);
   }
 });
 
-test('no name at all gives the fallback username', async () => {
-  const { appleBaseUsername } = await load();
+test('a missing or malformed user field gives a usable name and never throws', () => {
   for (const user of [
     undefined,
     null,
@@ -177,162 +96,77 @@ test('no name at all gives the fallback username', async () => {
     { name: null },
     { name: {} },
     { email: 'ada@example.com' },
+    'not an object',
+    42,
+    { name: 'Ada Lovelace' },
   ]) {
     assert.equal(appleBaseUsername(user), FALLBACK, JSON.stringify(user));
   }
-});
-
-test('missing name parts are dropped', async () => {
-  const { appleBaseUsername } = await load();
-  assert.equal(appleBaseUsername(appleUser('Ada', undefined)), 'Ada');
-  assert.equal(appleBaseUsername(appleUser(undefined, 'Lovelace')), 'Lovelace');
-  assert.equal(appleBaseUsername({ name: { firstName: 'Ada' } }), 'Ada');
-});
-
-test('name parts are trimmed and whitespace-only parts are dropped', async () => {
-  const { appleBaseUsername } = await load();
-  assert.equal(appleBaseUsername(appleUser('  Ada ', ' Lovelace ')), 'Ada Lovelace');
-  assert.equal(appleBaseUsername(appleUser('  Ada ', ' ')), 'Ada');
-  assert.equal(appleBaseUsername(appleUser(' ', '\t')), FALLBACK);
-});
-
-test('a malformed user field never throws and gives a usable name', async () => {
-  const { appleBaseUsername } = await load();
-  assert.equal(appleBaseUsername('not an object'), FALLBACK);
-  assert.equal(appleBaseUsername(42), FALLBACK);
-  assert.equal(appleBaseUsername({ name: 'Ada Lovelace' }), FALLBACK);
   assert.equal(appleBaseUsername({ name: { firstName: 42, lastName: 'Lovelace' } }), 'Lovelace');
 });
 
-test('a free base username is used as is', async () => {
-  const { pickUsername } = await load();
+test('a free base username is used as is', () => {
   assert.equal(pickUsername('Ada Lovelace', []), 'Ada Lovelace');
   assert.equal(pickUsername('Ada Lovelace', ['Ada', 'Ada Lovelace 2']), 'Ada Lovelace');
 });
 
-test('a taken username gets the lowest free number from 2', async () => {
-  const { pickUsername } = await load();
+test('a taken username gets the lowest free number from 2', () => {
   assert.equal(pickUsername('Ada Lovelace', ['Ada Lovelace']), 'Ada Lovelace 2');
   assert.equal(pickUsername('Ada Lovelace', ['Ada Lovelace', 'Ada Lovelace 2']), 'Ada Lovelace 3');
   assert.equal(pickUsername(FALLBACK, [FALLBACK]), `${FALLBACK} 2`);
-});
-
-test('a gap in the numbers is filled first', async () => {
-  const { pickUsername } = await load();
   assert.equal(pickUsername('Ada', ['Ada', 'Ada 3']), 'Ada 2');
   assert.equal(pickUsername('Ada', ['Ada', 'Ada 2', 'Ada 4']), 'Ada 3');
 });
 
-test('username matching is case-sensitive like the database index', async () => {
-  const { pickUsername } = await load();
+test('username matching is case-sensitive like the database index', () => {
   assert.equal(pickUsername('Ada Lovelace', ['ada lovelace']), 'Ada Lovelace');
   assert.equal(pickUsername('Ada Lovelace', ['Ada Lovelace', 'ada lovelace 2']), 'Ada Lovelace 2');
 });
 
-test('pickUsername accepts any iterable of taken names', async () => {
-  const { pickUsername } = await load();
-  assert.equal(pickUsername('Ada', new Set(['Ada'])), 'Ada 2');
-  function* taken() {
-    yield 'Ada';
-    yield 'Ada 2';
+test('a returning Apple user signs in whatever email Apple sends', () => {
+  for (const email of ['ada.new@example.com', null, undefined]) {
+    assert.equal(decideAppleSignIn({ accountExists: true, email, emailTaken: false }), true);
   }
-  assert.equal(pickUsername('Ada', taken()), 'Ada 3');
-});
-
-test('a returning Apple user signs in whatever email Apple sends', async () => {
-  const { decideAppleSignIn } = await load();
-  assert.equal(
-    decideAppleSignIn({ accountExists: true, email: 'ada.new@example.com', emailTaken: false }),
-    true,
-  );
   assert.equal(
     decideAppleSignIn({ accountExists: true, email: 'ada@example.com', emailTaken: true }),
     true,
   );
 });
 
-test('a returning Apple user signs in even with no email', async () => {
-  const { decideAppleSignIn } = await load();
-  assert.equal(decideAppleSignIn({ accountExists: true, email: null, emailTaken: false }), true);
-  assert.equal(
-    decideAppleSignIn({ accountExists: true, email: undefined, emailTaken: false }),
-    true,
-  );
+test('a new Apple user with no email is refused with false', () => {
+  for (const email of [null, undefined, '']) {
+    assert.equal(decideAppleSignIn({ accountExists: false, email, emailTaken: false }), false);
+  }
 });
 
-test('a new Apple user with no email is refused with false', async () => {
-  const { decideAppleSignIn } = await load();
-  assert.equal(decideAppleSignIn({ accountExists: false, email: null, emailTaken: false }), false);
-  assert.equal(
-    decideAppleSignIn({ accountExists: false, email: undefined, emailTaken: false }),
-    false,
-  );
-  assert.equal(decideAppleSignIn({ accountExists: false, email: '', emailTaken: false }), false);
-});
-
-test('a new Apple user whose email has an account gets the account-exists redirect', async () => {
-  const { decideAppleSignIn } = await load();
+test('a new Apple user whose email has an account gets the account-exists redirect', () => {
   assert.equal(
     decideAppleSignIn({ accountExists: false, email: 'ada@example.com', emailTaken: true }),
     ACCOUNT_EXISTS,
   );
 });
 
-test('a new Apple user with a free email signs in', async () => {
-  const { decideAppleSignIn } = await load();
+test('a new Apple user with a free email signs in', () => {
   assert.equal(
     decideAppleSignIn({ accountExists: false, email: 'ada@example.com', emailTaken: false }),
     true,
   );
 });
 
-test('a free relay address signs in even when the real address has an account', async () => {
-  const { decideAppleSignIn } = await load();
-  assert.equal(
-    decideAppleSignIn({
-      accountExists: false,
-      email: 'x7k2q9m4ab@privaterelay.appleid.com',
-      emailTaken: false,
-    }),
-    true,
-  );
-});
-
 test('the Apple profile has exactly id, name, email, and image', async () => {
-  const { appleProfile } = await load();
-  const user = await appleProfile(stubDb(['Ada Lovelace']))({
-    sub: '001234.ada',
-    email: 'ada@example.com',
-    user: appleUser('Ada', 'Lovelace'),
-  });
-  assert.deepEqual(user, {
-    id: '001234.ada',
-    name: 'Ada Lovelace 2',
-    email: 'ada@example.com',
-    image: null,
-  });
-  assert.deepEqual(Object.keys(user).sort(), ['email', 'id', 'image', 'name']);
-});
-
-test('the Apple profile uses the fallback name when Apple sends none', async () => {
-  const { appleProfile } = await load();
-  const user = await appleProfile(stubDb([]))({ sub: '001234.ada', email: 'ada@example.com' });
-  assert.deepEqual(user, {
-    id: '001234.ada',
-    name: FALLBACK,
-    email: 'ada@example.com',
-    image: null,
-  });
-});
-
-test('the Apple profile with no email returns email null and still has four keys', async () => {
-  const { appleProfile } = await load();
-  const user = await appleProfile(stubDb([]))({
-    sub: '001234.ada',
-    user: { name: { firstName: 'Ada', lastName: 'Lovelace' } },
-  });
-  assert.deepEqual(user, { id: '001234.ada', name: 'Ada Lovelace', email: null, image: null });
-  assert.deepEqual(Object.keys(user).sort(), ['email', 'id', 'image', 'name']);
+  assert.deepEqual(
+    await appleProfile(stubDb([]))({ sub: '001234.ada', email: 'ada@example.com' }),
+    {
+      id: '001234.ada',
+      name: FALLBACK,
+      email: 'ada@example.com',
+      image: null,
+    },
+  );
+  assert.deepEqual(
+    await appleProfile(stubDb([]))({ sub: '001234.ada', user: appleUser('Ada', 'Lovelace') }),
+    { id: '001234.ada', name: 'Ada Lovelace', email: null, image: null },
+  );
 });
 
 function appleWorld(): World {

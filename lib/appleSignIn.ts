@@ -1,17 +1,12 @@
 import Apple from 'next-auth/providers/apple';
 import type { PrismaClient } from '@prisma/client';
 
-export const APPLE_FALLBACK_USERNAME = 'Scriptural reader';
-export const ACCOUNT_EXISTS_REDIRECT = '/auth/error?error=OAuthAccountNotLinked';
+const FALLBACK_USERNAME = 'Scriptural reader';
+const ACCOUNT_EXISTS_REDIRECT = '/auth/error?error=OAuthAccountNotLinked';
 
-type AppleEnv = {
-  AUTH_APPLE_ID?: string;
-  AUTH_APPLE_SECRET?: string;
-  [name: string]: string | undefined;
-};
 type AppleDb = Pick<PrismaClient, 'user' | 'account'>;
 
-export function isAppleConfigured(env: AppleEnv): boolean {
+export function isAppleConfigured(env: NodeJS.ProcessEnv): boolean {
   return !!env.AUTH_APPLE_ID?.trim() && !!env.AUTH_APPLE_SECRET?.trim();
 }
 
@@ -19,17 +14,17 @@ export function isAppleConfigured(env: AppleEnv): boolean {
 export function appleBaseUsername(user: unknown): string {
   const name = (user as { name?: unknown } | null | undefined)?.name;
   if (!name || typeof name !== 'object') {
-    return APPLE_FALLBACK_USERNAME;
+    return FALLBACK_USERNAME;
   }
   const { firstName, lastName } = name as { firstName?: unknown; lastName?: unknown };
   const parts = [firstName, lastName]
     .map((part) => (typeof part === 'string' ? part.trim() : ''))
     .filter(Boolean);
-  return parts.length ? parts.join(' ') : APPLE_FALLBACK_USERNAME;
+  return parts.length ? parts.join(' ') : FALLBACK_USERNAME;
 }
 
 // Exact match, like the unique index on User.name.
-export function pickUsername(base: string, taken: Iterable<string>): string {
+export function pickUsername(base: string, taken: string[]): string {
   const names = new Set(taken);
   if (!names.has(base)) {
     return base;
@@ -45,7 +40,7 @@ export function decideAppleSignIn(input: {
   accountExists: boolean;
   email: string | null | undefined;
   emailTaken: boolean;
-}): true | false | string {
+}): boolean | string {
   if (input.accountExists) {
     return true;
   }
@@ -70,7 +65,7 @@ export async function uniqueUsername(db: AppleDb, base: string): Promise<string>
 export async function appleSignInGate(
   db: AppleDb,
   input: { providerAccountId: string; email: string | null | undefined },
-): Promise<true | false | string> {
+): Promise<boolean | string> {
   const account = await db.account.findUnique({
     where: {
       provider_providerAccountId: { provider: 'apple', providerAccountId: input.providerAccountId },
@@ -103,7 +98,10 @@ export function appleProfile(db: AppleDb) {
   });
 }
 
-export function appleProvider(env: AppleEnv, db: AppleDb): ReturnType<typeof Apple> | null {
+export function appleProvider(
+  env: NodeJS.ProcessEnv,
+  db: AppleDb,
+): ReturnType<typeof Apple> | null {
   if (!isAppleConfigured(env)) {
     return null;
   }

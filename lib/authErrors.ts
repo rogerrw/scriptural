@@ -1,5 +1,4 @@
-export const ACCOUNT_EXISTS_TEXT =
-  'This email already has an account. Log in the way you did before.';
+const ACCOUNT_EXISTS_TEXT = 'This email already has an account. Log in the way you did before.';
 
 function firstValue(error: string | string[] | undefined): string | undefined {
   return Array.isArray(error) ? error[0] : error;

@@ -2,9 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/component-library/ca
 import LoginForm from './loginForm';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import GoogleLogin from '../googleLogin';
-import AppleLogin from '../appleLogin';
-import { isAppleConfigured } from '@/lib/appleSignIn';
+import ProviderLogins from '../providerLogins';
 import { signInErrorRedirect } from '@/lib/authErrors';
 
 const SignInPage = async ({
@@ -31,10 +29,7 @@ const SignInPage = async ({
           <Link href="/auth/register">Don't have an account yet?</Link>
         </CardContent>
         <CardContent>
-          <div className="space-y-2">
-            <GoogleLogin />
-            {isAppleConfigured(process.env) && <AppleLogin />}
-          </div>
+          <ProviderLogins />
         </CardContent>
       </Card>
     </div>
