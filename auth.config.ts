@@ -4,7 +4,10 @@ import Google from 'next-auth/providers/google';
 import bcrypt from 'bcryptjs';
 
 import { LoginSchema } from './app/auth/signin/schema';
+import { appleProvider } from './lib/appleSignIn';
 import prisma from './prisma';
+
+const apple = appleProvider(process.env, prisma);
 
 export default {
   providers: [
@@ -12,6 +15,7 @@ export default {
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     }),
+    ...(apple ? [apple] : []),
     Credentials({
       async authorize(credentials) {
         const validatedFields = LoginSchema.safeParse(credentials);

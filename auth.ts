@@ -3,6 +3,7 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { type UserRole } from '@prisma/client';
 import authConfig from '@/auth.config';
 import { getUserById } from '@/data/user';
+import { appleSignInGate } from '@/lib/appleSignIn';
 import prisma from '@/prisma';
 
 export const {
@@ -29,6 +30,13 @@ export const {
     async signIn({ user, account }) {
       if (!user.id) {
         return false;
+      }
+
+      if (account?.provider === 'apple') {
+        return appleSignInGate(prisma, {
+          providerAccountId: account.providerAccountId,
+          email: user.email,
+        });
       }
 
       if (account?.provider !== 'credentials') {
