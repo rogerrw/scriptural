@@ -8,7 +8,9 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "seed": "node ./app/api/mongodb/seed_mongodb.js",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test": "node --test lib/*.test.ts",
+    "test:db": "export TEST_POSTGRES_URL=${TEST_POSTGRES_URL:-postgresql://postgres:postgres@127.0.0.1:5432/scriptural_test} && POSTGRES_URL=$TEST_POSTGRES_URL prisma migrate deploy && node --test --test-concurrency=1 lib/*.test.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -54,6 +56,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@auth/core": "0.41.3",
     "@chromatic-com/storybook": "^1.9.0",
     "@storybook/addon-essentials": "^8.3.6",
     "@storybook/addon-interactions": "^8.3.6",
