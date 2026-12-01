@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/component-library/card';
 import LoginForm from './registerForm';
 import Link from 'next/link';
-import GoogleLogin from '../googleLogin';
+import ProviderLogins from '../providerLogins';
 
 const RegisterPage = () => {
   return (
@@ -17,7 +17,7 @@ const RegisterPage = () => {
           <Link href="/auth/signin">Already have an account?</Link>
         </CardContent>
         <CardContent>
-          <GoogleLogin />
+          <ProviderLogins />
         </CardContent>
       </Card>
     </div>

@@ -3,6 +3,7 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { type UserRole } from '@prisma/client';
 import authConfig from '@/auth.config';
 import { getUserById } from '@/data/user';
+import { linkAccountEvent, signInCallback } from '@/lib/authCallbacks';
 import prisma from '@/prisma';
 
 export const {
@@ -16,35 +17,10 @@ export const {
     error: '/auth/error',
   },
   events: {
-    async linkAccount({ user }) {
-      await prisma.user.update({
-        where: {
-          id: user.id,
-        },
-        data: { emailVerified: new Date() },
-      });
-    },
+    linkAccount: linkAccountEvent(prisma),
   },
   callbacks: {
-    async signIn({ user, account }) {
-      if (!user.id) {
-        return false;
-      }
-
-      if (account?.provider !== 'credentials') {
-        return true;
-      }
-
-      const existingUser = await getUserById(user.id);
-
-      if (!existingUser?.emailVerified) {
-        return false;
-      }
-
-      // TODO: Add 2-factor authentication check
-
-      return true;
-    },
+    signIn: signInCallback(prisma),
     async session({ token, session }) {
       if (session.user && token.sub) {
         session.user.id = token.sub;

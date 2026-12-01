@@ -1,9 +1,21 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/component-library/card';
 import LoginForm from './loginForm';
 import Link from 'next/link';
-import GoogleLogin from '../googleLogin';
+import { redirect } from 'next/navigation';
+import ProviderLogins from '../providerLogins';
+import { signInErrorRedirect } from '@/lib/authErrors';
 
-const SignInPage = () => {
+const SignInPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) => {
+  const params = await searchParams;
+  const target = signInErrorRedirect(params.error);
+  if (target) {
+    redirect(target);
+  }
+
   return (
     <div className="fadein flex justify-center">
       <Card className="w-[350px]">
@@ -17,7 +29,7 @@ const SignInPage = () => {
           <Link href="/auth/register">Don&apos;t have an account yet?</Link>
         </CardContent>
         <CardContent>
-          <GoogleLogin />
+          <ProviderLogins />
         </CardContent>
       </Card>
     </div>
