@@ -1,10 +1,12 @@
 # 005: The heatmap and the streak put the same review on different days
 
+The heatmap counts days in the browser's timezone and the streak counts them in the account's, so one review can land on two different days.
+
 **Severity:** Low
 **Area:** `component-library/review-year-grid/index.tsx`, `app/page.tsx`
 **PRD:** [Daily review](../prd/daily-review.md) R20 (the account timezone sets "my own day")
 
-## Summary
+## Details
 
 The home **Daily Review** streak groups days in the account timezone (`users.timezone`). The **Verses Reviewed** heatmap calls `loadReviewYear(Intl.DateTimeFormat().resolvedOptions().timeZone)`, which uses the browser's timezone. When the two differ, one finished review shows up on two different days.
 

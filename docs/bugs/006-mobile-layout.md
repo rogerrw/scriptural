@@ -1,5 +1,7 @@
 # 006: Pages other than the header and home overflow on a phone
 
+On a phone, the footer, the review typer, the sets sidebar and the search form are wider than the screen or squeezed too narrow.
+
 **Severity:** Low
 **Area:** `app/footer.tsx`, `component-library/verseTyper/index.tsx`, `app/(protected)/verse_sets/layout.tsx`, `app/(protected)/search/page.tsx`
 **PRD:** None. #39 made the header and the review-year card fit small screens. This report covers the pages that change did not reach. Treat it as a feature that is not built yet if phones are not a target.

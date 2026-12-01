@@ -1,10 +1,12 @@
 # 003: Review on a set includes verses from other sets with the same name
 
+A set's **Review** button finds the set by name, so it also pulls in verses from any other set with the same name.
+
 **Severity:** Medium
 **Area:** `app/(protected)/verse_sets/[id]/VerseSetContent.tsx`, `lib/dueVerses.ts`
 **PRD:** [Daily review](../prd/daily-review.md) R6
 
-## Summary
+## Details
 
 The set **Review** link is `/review?set=<name>`, and `selectDueReviewSession` filters by `setNames.includes(name)`. Set names are not unique, so two sets with the same name are reviewed as one set.
 

@@ -1,10 +1,12 @@
 # 007: Logout usually leaves the person signed in
 
+Choosing **Logout** also navigates to `/`, and that navigation cancels the sign-out request, so the person usually stays signed in.
+
 **Severity:** High
 **Area:** `app/header/PrivateHeaderActions.tsx`
 **PRD:** None (sign-out is existing behavior)
 
-## Summary
+## Details
 
 Both **Logout** controls (the user dropdown and the small-screen menu) are a `<Link href="/">` with `onClick={() => startTransition(logout)}`. The click sends the `logout` server action and starts a client navigation to `/`, and the navigation aborts the action request. The session cookie stays, and the person is still signed in. On a shared computer, the next person gets the account.
 

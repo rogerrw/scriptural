@@ -1,10 +1,12 @@
 # 004: A verse that does not exist crashes the lookup; Search shows the previous verse
 
+Looking up a verse that does not exist throws an error, so Search shows the previous verse's text and Add Verse gives no message.
+
 **Severity:** Medium
 **Area:** `actions/fetchVerse.ts`, `app/(protected)/search/page.tsx`, `app/(protected)/verse_sets/[id]/AddVerseDialog.tsx`
 **PRD:** [Honest doors](../prd/honest-doors.md) R6
 
-## Summary
+## Details
 
 When the chapter exists but the verse does not (for example John 1:99), `fetchVerse` throws a `TypeError` instead of returning nothing. Neither caller handles the rejection.
 

@@ -1,10 +1,12 @@
 # 002: Untyped planned rows reset mastery in set review order
 
+A verse in a Daily Review plan counts as mastery 0 in set review order, because its planned attempt has no grade yet.
+
 **Severity:** Medium
 **Area:** `dueVerses` in `actions/loadReviewSession.ts`
 **PRD:** [Daily review](../prd/daily-review.md) R3, R6
 
-## Summary
+## Details
 
 A set's **Review** orders due verses by mastery (R3). The mastery comes from the verse's reviews sorted `grade desc`, `take: 1`. Postgres sorts NULL first in a descending sort. A planned `UserVerseReview` that has not been typed has `grade = NULL`, so any verse in a planned Daily Review gets mastery `null`, which counts as 0, and moves to the front.
 

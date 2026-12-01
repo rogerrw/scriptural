@@ -1,10 +1,12 @@
 # 001: Set and card reviews take over the open Daily Review
 
+Starting a set or card review while a Daily Review is open ends that Daily Review before its planned attempts are typed.
+
 **Severity:** High
 **Area:** `/review`, `actions/loadReviewSession.ts`, `actions/recordAttempt.ts`
 **PRD:** [Daily review](../prd/daily-review.md) R5, R9, R11, R13, R14, R16
 
-## Summary
+## Details
 
 Every kind of review (header **Daily Review**, a set's **Review**, a verse card's keyboard control) shares "the latest open `ReviewSession`". A set or card review started while a planned Daily Review is open runs inside that planned session and ends it. In the other direction, a set review left unfinished stops header **Daily Review** from building its plan.
 
