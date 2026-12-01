@@ -101,7 +101,10 @@ function tierForScore(score: number | null): PlannedAttempt['difficulty'] {
   return Math.min(5, Math.max(0, step)) as PlannedAttempt['difficulty'];
 }
 
-function passDifficulty(tier: PlannedAttempt['difficulty'], pass: number): PlannedAttempt['difficulty'] {
+function passDifficulty(
+  tier: PlannedAttempt['difficulty'],
+  pass: number,
+): PlannedAttempt['difficulty'] {
   return Math.min(5, tier + pass) as PlannedAttempt['difficulty'];
 }
 

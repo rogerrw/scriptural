@@ -15,13 +15,7 @@ interface VerseTyperProps {
   onComplete?: (attempt: FinishedAttempt) => void;
 }
 
-const Letter = ({
-  referenceChar,
-  typedChar,
-}: {
-  referenceChar: string;
-  typedChar?: string;
-}) => {
+const Letter = ({ referenceChar, typedChar }: { referenceChar: string; typedChar?: string }) => {
   if (typedChar === undefined) {
     return <div className="opacity-50">{referenceChar}</div>;
   }
@@ -148,7 +142,10 @@ const VerseTyper = ({ verseText, onComplete }: VerseTyperProps) => {
         if (isFirst) {
           originRef.current = performance.now();
         }
-        const t = isFirst || originRef.current === null ? 0 : Math.round(performance.now() - originRef.current);
+        const t =
+          isFirst || originRef.current === null
+            ? 0
+            : Math.round(performance.now() - originRef.current);
         const keys = keystrokesFromInput(event, current.typed, t);
         if (keys === 'blocked' || keys.length === 0) {
           if (current.keystrokes.length === 0) {

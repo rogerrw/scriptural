@@ -9,14 +9,14 @@ export default {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'outline']
+      options: ['default', 'outline'],
     },
     size: {
       control: 'select',
       options: ['default', 'sm', 'lg'],
     },
     onClick: { action: 'clicked' },
-    onPressedChange: {action: 'toggled'}
+    onPressedChange: { action: 'toggled' },
   },
 } as Meta;
 

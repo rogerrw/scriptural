@@ -21,26 +21,25 @@ export default {
   title: 'Components/Dialog',
   component: Dialog,
   args: {
-    children: 'default'
+    children: 'default',
   },
   argTypes: {
     children: {
       description: 'The content of the dialog. Should be wrapped with `DialogTitle`.',
       control: 'select',
-      options: ['default', 'profile']
+      options: ['default', 'profile'],
     },
-    onOpenChange: {action: 'open'},
-  }
+    onOpenChange: { action: 'open' },
+  },
 } as Meta;
 
 enum DialogType {
   DEFAULT = 'default',
-  PROFILE = 'profile'
+  PROFILE = 'profile',
 }
 interface CustomDialog extends React.ComponentProps<typeof Dialog> {
   buttonText: string;
   children: DialogType;
-
 }
 
 const Dialogs = {
@@ -48,9 +47,9 @@ const Dialogs = {
     <DialogContent className="sm:max-w-[425px]">
       <DialogHeader>
         <DialogTitle>Dialog Title</DialogTitle>
-          <div>
-            <p className="grid gap-4 py-4 ">This is some dialog content.</p>
-          </div>
+        <div>
+          <p className="grid gap-4 py-4">This is some dialog content.</p>
+        </div>
       </DialogHeader>
       <DialogFooter>
         <Button type="submit">Save changes</Button>
@@ -62,7 +61,7 @@ const Dialogs = {
       <DialogHeader>
         <DialogTitle>Edit Profile</DialogTitle>
         <DialogDescription>
-          Make changes to your profile here. Click save when you're done.
+          Make changes to your profile here. Click save when you&apos;re done.
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 py-4">
@@ -83,9 +82,8 @@ const Dialogs = {
         <Button type="submit">Save changes</Button>
       </DialogFooter>
     </DialogContent>
-  )
-
-}
+  ),
+};
 function updateDialogContent(type: DialogType): React.ReactNode {
   return Dialogs[type];
 }

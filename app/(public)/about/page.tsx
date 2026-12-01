@@ -37,7 +37,8 @@ const AboutPage = async () => {
       <section>
         <h2>Why memorize Scripture?</h2>
         <blockquote>
-          "I have hidden your word in my heart that I might not sin against you." - Psalm 119:11
+          &quot;I have hidden your word in my heart that I might not sin against you.&quot; - Psalm
+          119:11
         </blockquote>
         <p>
           A verse you know is one you can think about during the day. You still have the words when

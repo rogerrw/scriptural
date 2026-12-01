@@ -7,7 +7,7 @@ export default {
   title: 'Components/Label',
   component: Label,
   args: {
-    children: 'Default'
+    children: 'Default',
   },
 } as Meta;
 

@@ -83,7 +83,10 @@ export type ReviewSessionCandidate = {
   readonly setNames: readonly string[];
 };
 
-export type EmptyReviewSession = Extract<LoadedReviewSession, { status: 'no-verses' | 'nothing-due' }>;
+export type EmptyReviewSession = Extract<
+  LoadedReviewSession,
+  { status: 'no-verses' | 'nothing-due' }
+>;
 
 function soonestDueAfter(
   verses: readonly ReviewSessionCandidate[],

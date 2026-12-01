@@ -24,7 +24,7 @@ const PrivacyPage = () => {
         </ul>
         <h3>Usage Data</h3>
         <ul>
-          <li>Scripture verses you've memorized</li>
+          <li>Scripture verses you&apos;ve memorized</li>
           <li>Progress tracking statistics</li>
           <li>Practice session data</li>
           <li>Device information and app preferences</li>
@@ -83,8 +83,8 @@ const PrivacyPage = () => {
         <h2>Updates to This Policy</h2>
         <p>
           We may update this Privacy Policy from time to time. We will notify you of any changes by
-          posting the new Privacy Policy on this page and updating the "Last updated" date at the
-          top.
+          posting the new Privacy Policy on this page and updating the &quot;Last updated&quot; date
+          at the top.
         </p>
       </section>
     </StaticContent>
