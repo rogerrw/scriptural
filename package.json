@@ -4,6 +4,8 @@
     "build": "prisma generate && next build",
     "dev": "next dev",
     "start": "next start",
+    "test": "node --test lib/*.test.ts",
+    "typecheck": "tsc --noEmit",
     "db:start": "docker compose up",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
