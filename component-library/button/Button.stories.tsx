@@ -6,24 +6,23 @@ export default {
   title: 'Components/Button',
   component: Button,
   args: {
-    children: "Default",
+    children: 'Default',
     size: 'default',
   },
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'secondary', 'destructive', 'ghost', 'link']
+      options: ['default', 'secondary', 'destructive', 'ghost', 'link'],
     },
     size: {
       control: 'select',
-      options: ['default', 'sm', 'md', 'lg']
+      options: ['default', 'sm', 'md', 'lg'],
     },
     onClick: { action: 'clicked' },
   },
 } as Meta;
 
-const Template: StoryFn<ButtonProps> = (args) => (<Button {...args}/>);
-
+const Template: StoryFn<ButtonProps> = (args) => <Button {...args} />;
 
 export const Default = Template.bind({});
 Default.args = {

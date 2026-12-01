@@ -54,8 +54,7 @@ export function ReviewYearHeatmap() {
     let attempts = 0;
     const pinToRecent = () => {
       viewport.scrollLeft = viewport.scrollWidth;
-      const atEnd =
-        viewport.scrollWidth <= viewport.clientWidth + 1 || viewport.scrollLeft > 0;
+      const atEnd = viewport.scrollWidth <= viewport.clientWidth + 1 || viewport.scrollLeft > 0;
       attempts += 1;
       if (!atEnd && attempts < 8) frame = requestAnimationFrame(pinToRecent);
     };
@@ -143,10 +142,7 @@ export function ReviewYearHeatmap() {
                 )}
               </div>
             </ScrollAreaPrimitive.Viewport>
-            <ScrollBar
-              orientation="horizontal"
-              className="h-2 [&>div]:bg-muted-foreground/40"
-            />
+            <ScrollBar orientation="horizontal" className="h-2 [&>div]:bg-muted-foreground/40" />
           </ScrollAreaPrimitive.Root>
         </div>
       </TooltipProvider>

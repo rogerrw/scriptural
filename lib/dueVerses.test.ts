@@ -282,9 +282,10 @@ test('a finished verse stays out of this review session when grade 0 makes it du
     reference: 'John 1:2',
     nextReviewAt: new Date('2026-11-15T00:00:00-08:00'),
   });
-  assert.deepEqual(references(dueReviewSession([finished, next], { finishedVerseIds: [finished.id] })), [
-    'John 1:2',
-  ]);
+  assert.deepEqual(
+    references(dueReviewSession([finished, next], { finishedVerseIds: [finished.id] })),
+    ['John 1:2'],
+  );
   assert.deepEqual(references(dueReviewSession([finished])), ['John 1:1']);
 });
 
@@ -352,7 +353,9 @@ test('a card review session stops at the review limit', () => {
   );
 });
 
-function stored(overrides: Partial<StoredVerse> & Pick<StoredVerse, 'id' | 'reference'>): StoredVerse {
+function stored(
+  overrides: Partial<StoredVerse> & Pick<StoredVerse, 'id' | 'reference'>,
+): StoredVerse {
   return {
     userId: ME,
     translation: 'ESV',

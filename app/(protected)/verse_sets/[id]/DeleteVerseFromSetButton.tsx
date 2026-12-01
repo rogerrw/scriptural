@@ -59,9 +59,7 @@ const DeleteVerseFromSetButton = ({ verseSetVerseId }: { verseSetVerseId: number
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove from set</DialogTitle>
-            <DialogDescription>
-              This removes the verse from the set.
-            </DialogDescription>
+            <DialogDescription>This removes the verse from the set.</DialogDescription>
           </DialogHeader>
           <FormError message={error} />
           <DialogFooter>

@@ -60,7 +60,7 @@ export function MobileHeaderMenu() {
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay />
-        <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[80vw] flex-col gap-1 border-r bg-background p-4 shadow-lg duration-300 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left">
+        <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[80vw] flex-col gap-1 border-r bg-background p-4 shadow-lg duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left">
           <div className="mb-2 flex items-center justify-between">
             <DialogTitle className="text-base font-semibold">Menu</DialogTitle>
             <DialogPrimitive.Close

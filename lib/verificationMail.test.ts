@@ -95,9 +95,7 @@ async function decide(current: World, command: Command): Promise<Decision> {
 }
 
 function liveToken(decision: Decision, email: string): Token {
-  const found = decision.world.tokens.find(
-    (item) => item.email === email && item.expiresAt > NOW,
-  );
+  const found = decision.world.tokens.find((item) => item.email === email && item.expiresAt > NOW);
   assert.ok(found, `expected an unexpired token for ${email}`);
   return found;
 }
@@ -196,16 +194,13 @@ test('a verification link keeps its path and gains the request origin', () => {
 });
 
 test('register refuses a verified email and writes no token', async () => {
-  const decision = await decide(
-    world({ users: [ada({ emailVerified: NOW - HOUR })] }),
-    {
-      kind: 'register',
-      email: 'ada@example.com',
-      name: 'Ada',
-      password: 'password1',
-      send: 'accepted',
-    },
-  );
+  const decision = await decide(world({ users: [ada({ emailVerified: NOW - HOUR })] }), {
+    kind: 'register',
+    email: 'ada@example.com',
+    name: 'Ada',
+    password: 'password1',
+    send: 'accepted',
+  });
 
   assert.equal(decision.error, 'Email already in use');
   assert.deepEqual(decision.world.tokens, []);
@@ -500,9 +495,7 @@ test('a rejected send from the expired page keeps the expired token', async () =
 
   assert.equal(decision.error, 'Could not send the confirmation email.');
   assert.equal(decision.success, undefined);
-  assert.deepEqual(decision.world.tokens, [
-    tokenFor('ada@example.com', NOW - 1, 'expired-token'),
-  ]);
+  assert.deepEqual(decision.world.tokens, [tokenFor('ada@example.com', NOW - 1, 'expired-token')]);
   assert.equal(decision.world.users.length, 1);
   assert.deepEqual(decision.world.messages, []);
 });

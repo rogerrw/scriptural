@@ -40,14 +40,14 @@ The **Review** button on a verse set has no handler (`VerseSetContent`). A verse
 
 **R12.** Finishing a verse sets `nextReviewAt` from the mastery tier. The tier is `difficultyFor` in `lib/typing.ts`, applied to the grade just stored. The same finish sets `lastReviewedAt` and `mostRecentScore`, and raises `highestScore` when the new grade is higher. The delays are below.
 
-| Tier | Best grade | Next review |
-| --- | --- | --- |
-| 0 | No prior grade, or under 20 | The current time |
-| 1 | 20 to 39 | 1 day later |
-| 2 | 40 to 59 | 2 days later |
-| 3 | 60 to 79 | 4 days later |
-| 4 | 80 to 99 | 7 days later |
-| 5 | 100 | 14 days later |
+| Tier | Best grade                  | Next review      |
+| ---- | --------------------------- | ---------------- |
+| 0    | No prior grade, or under 20 | The current time |
+| 1    | 20 to 39                    | 1 day later      |
+| 2    | 40 to 59                    | 2 days later     |
+| 3    | 60 to 79                    | 4 days later     |
+| 4    | 80 to 99                    | 7 days later     |
+| 5    | 100                         | 14 days later    |
 
 Tier 0 stores the current time. The next load treats that verse as due. R11 still keeps the verse out of the review session that just finished it. A delay of 1 day or more is due at midnight in the account timezone, that many midnights after the finish. A finish on Monday with a 1-day delay is due at Tuesday 00:00 in that zone.
 

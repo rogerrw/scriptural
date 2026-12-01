@@ -222,7 +222,8 @@ export async function recordAttempt(
         tx.user.findUnique({ where: { id: userId }, select: { timezone: true } }),
       ]);
 
-      const plannedDifficulty = pending && isDifficulty(pending.difficulty) ? pending.difficulty : undefined;
+      const plannedDifficulty =
+        pending && isDifficulty(pending.difficulty) ? pending.difficulty : undefined;
       const score = gradeAttempt(
         finished,
         {
