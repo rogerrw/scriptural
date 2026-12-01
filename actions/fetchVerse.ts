@@ -30,6 +30,6 @@ export async function fetchVerse(
     console.error(`Error with fetching verse: ${error}`);
     throw error;
   } finally {
-    delete (mongoose.connection.models as any)['Book'];
+    delete (mongoose.connection.models as Record<string, unknown>)['Book'];
   }
 }

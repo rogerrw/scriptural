@@ -1,8 +1,9 @@
-import mongoose from 'mongoose';
-require('dotenv').config();
+import mongoose, { type Mongoose } from 'mongoose';
+import 'dotenv/config';
 
 declare global {
-  var mongoose: any; // This must be a `var` and not a `let / const`
+  // This must be a `var` and not a `let / const`
+  var mongoose: { conn: Mongoose | null; promise: Promise<Mongoose> | null };
 }
 
 let cached = global.mongoose;

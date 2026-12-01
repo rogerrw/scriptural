@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-require('dotenv').config();
+import 'dotenv/config';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import { Books, Verse } from '@/model/Book.schema';
@@ -32,7 +32,7 @@ async function fetchVerseTranslations(
   } catch (error) {
     console.error(`Error with fetching verse: ${error}`);
   } finally {
-    delete (mongoose.connection.models as any)['Book'];
+    delete (mongoose.connection.models as Record<string, unknown>)['Book'];
   }
 }
 

@@ -15,6 +15,8 @@ const VerifyPage = async ({
   const decision = await applyVerification(
     before,
     { kind: 'open-verify', token, alreadySignedIn: !!session?.user },
+    // Async server component: runs once per request, so reading the clock here is intended.
+    // eslint-disable-next-line react-hooks/purity
     Date.now(),
   );
 
