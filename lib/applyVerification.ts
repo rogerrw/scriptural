@@ -251,7 +251,7 @@ export async function applyVerification(
   now: number,
 ): Promise<Decision> {
   const checked = await withNameTaken(command);
-  let decision = decideVerification(before, withSend(checked, 'accepted'), now);
+  const decision = decideVerification(before, withSend(checked, 'accepted'), now);
   try {
     await persistVerificationWorld(before, decision.world);
   } catch (error) {

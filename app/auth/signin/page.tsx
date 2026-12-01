@@ -26,7 +26,7 @@ const SignInPage = async ({
           <LoginForm />
         </CardContent>
         <CardContent>
-          <Link href="/auth/register">Don't have an account yet?</Link>
+          <Link href="/auth/register">Don&apos;t have an account yet?</Link>
         </CardContent>
         <CardContent>
           <ProviderLogins />

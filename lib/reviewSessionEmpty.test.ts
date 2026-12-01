@@ -9,7 +9,10 @@ import {
 
 const NOW = new Date('2026-11-16T15:00:00-08:00');
 
-function verse(nextReviewAt: string | null, setNames: readonly string[] = []): ReviewSessionCandidate {
+function verse(
+  nextReviewAt: string | null,
+  setNames: readonly string[] = [],
+): ReviewSessionCandidate {
   return { nextReviewAt: nextReviewAt === null ? null : new Date(nextReviewAt), setNames };
 }
 

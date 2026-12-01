@@ -2,7 +2,11 @@
 
 import { auth } from '@/auth';
 import prisma from '@/prisma';
-import { generateReviewSession, selectCardReviewSession, selectDueReviewSession } from '@/lib/dueVerses';
+import {
+  generateReviewSession,
+  selectCardReviewSession,
+  selectDueReviewSession,
+} from '@/lib/dueVerses';
 import { openReviewSession } from '@/lib/reviewSession';
 import { accountTimeZone } from '@/lib/reviewSettings';
 import {
@@ -28,7 +32,9 @@ const PASSAGE = {
   nextReviewAt: true,
 } as const;
 
-type Remaining = { readonly verses: readonly ReviewSessionVerse[] } | { readonly empty: EmptyReviewSession };
+type Remaining =
+  | { readonly verses: readonly ReviewSessionVerse[] }
+  | { readonly empty: EmptyReviewSession };
 
 type Passage = {
   id: number;
@@ -55,7 +61,9 @@ function reviewSessionVerse(passage: Passage, reviewId: number | null): ReviewSe
   };
 }
 
-export async function loadReviewSession(request: ReviewSessionRequest): Promise<LoadedReviewSession> {
+export async function loadReviewSession(
+  request: ReviewSessionRequest,
+): Promise<LoadedReviewSession> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {

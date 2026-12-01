@@ -33,7 +33,12 @@ function queueKey(verses: readonly ReviewSessionVerse[]): string {
   return verses.map((verse) => verse.reviewId ?? verse.id).join(',');
 }
 
-const ReviewSession = ({ sessionId, startIndex, verses, finished: opening }: ReviewSessionProps) => {
+const ReviewSession = ({
+  sessionId,
+  startIndex,
+  verses,
+  finished: opening,
+}: ReviewSessionProps) => {
   const queue = queueKey(verses);
   const [seenQueue, setSeenQueue] = useState(queue);
   const [index, setIndex] = useState(startIndex);
@@ -76,8 +81,8 @@ const ReviewSession = ({ sessionId, startIndex, verses, finished: opening }: Rev
           </p>
           <p>Average grade {Math.round(mean(shownFinished.map((verse) => verse.grade)))}</p>
           <p>
-            {Math.round(mean(shownFinished.map((verse) => verse.wpm)))} words per minute for this review
-            session
+            {Math.round(mean(shownFinished.map((verse) => verse.wpm)))} words per minute for this
+            review session
           </p>
         </div>
         <details className="font-mono text-sm">

@@ -1,8 +1,6 @@
 export type Difficulty = 0 | 1 | 2 | 3 | 4 | 5;
 
-export type Keystroke =
-  | { kind: 'insert'; char: string; t: number }
-  | { kind: 'delete'; t: number };
+export type Keystroke = { kind: 'insert'; char: string; t: number } | { kind: 'delete'; t: number };
 
 type AttemptFields = {
   verseText: string;
@@ -113,17 +111,17 @@ export function difficultyFor(mastery: number): Difficulty {
 
 /**
  * Calculates the score for a finished attempt. THe mathematical formula is:
- * 
+ *
  * score = accuracy + speed
- * 
+ *
  * where:
- * 
+ *
  * accuracy = (1 - errorCount / length) * 60
  * speed = 40 * (targetSeconds - elapsedSeconds) / targetSeconds
- * 
- * @param attempt 
- * @param history 
- * @returns 
+ *
+ * @param attempt
+ * @param history
+ * @returns
  */
 export function gradeAttempt(
   attempt: FinishedAttempt,
