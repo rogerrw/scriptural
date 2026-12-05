@@ -192,7 +192,7 @@ async function dueVerses(input: {
       ...PASSAGE,
       _count: { select: { userVerseReviews: true } },
       userVerseReviews: { select: { grade: true }, orderBy: { grade: 'desc' }, take: 1 },
-      VerseSetVerse: { select: { verseSet: { select: { name: true } } } },
+      VerseSetVerse: { select: { verseSet: { select: { id: true, name: true } } } },
     },
   });
 
@@ -205,6 +205,7 @@ async function dueVerses(input: {
     reviewCount: row._count.userVerseReviews,
     mastery: row.userVerseReviews[0]?.grade ?? null,
     setNames: row.VerseSetVerse.map((link) => link.verseSet.name),
+    setIds: row.VerseSetVerse.map((link) => link.verseSet.id),
     passage: row,
   }));
 
@@ -213,7 +214,7 @@ async function dueVerses(input: {
     userId,
     now,
     reviewLimit,
-    setName: request.kind === 'set' ? request.setName : undefined,
+    setId: request.kind === 'set' ? request.setId : undefined,
     finishedVerseIds,
   });
 
