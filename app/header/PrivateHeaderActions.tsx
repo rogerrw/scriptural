@@ -42,8 +42,8 @@ import {
 
 const menuLinkClass =
   'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800';
-const logoutLinkClass =
-  'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800';
+const logoutControlClass =
+  'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800';
 
 export function MobileHeaderMenu() {
   const [open, setOpen] = useState(false);
@@ -87,9 +87,9 @@ export function MobileHeaderMenu() {
             <SettingsIcon className="h-4 w-4" />
             Account settings
           </Link>
-          <Link
-            href="/"
-            className={logoutLinkClass}
+          <button
+            type="button"
+            className={logoutControlClass}
             onClick={() => {
               close();
               startTransition(logout);
@@ -97,7 +97,7 @@ export function MobileHeaderMenu() {
           >
             <LogOutIcon className="h-4 w-4" />
             Logout
-          </Link>
+          </button>
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
@@ -165,15 +165,12 @@ export function DesktopHeaderActions() {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
-            <Link
-              className="flex w-full cursor-pointer items-center gap-2 text-red-400"
-              href="/"
-              onClick={() => startTransition(logout)}
-            >
-              <LogOutIcon className="h-4 w-4" />
-              Logout
-            </Link>
+          <DropdownMenuItem
+            className="cursor-pointer text-red-400"
+            onSelect={() => startTransition(logout)}
+          >
+            <LogOutIcon className="h-4 w-4" />
+            Logout
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
