@@ -8,7 +8,7 @@ interface FormMessageProps {
 
 const FormError = ({ message }: FormMessageProps) => {
   return message ? (
-    <Alert variant="destructive" className="bg-red-500">
+    <Alert className="border-transparent bg-destructive text-destructive-foreground [&>svg]:text-destructive-foreground">
       <IoWarning />
       <AlertDescription>{message}</AlertDescription>
     </Alert>
@@ -30,7 +30,7 @@ const FormWarning = ({ message }: FormMessageProps) => {
 
 const FormSuccess = ({ message }: FormMessageProps) => {
   return message ? (
-    <Alert className="bg-emerald-500">
+    <Alert className="border-transparent bg-emerald-800 text-destructive-foreground [&>svg]:text-destructive-foreground">
       <FaCheckCircle />
       <AlertDescription>{message}</AlertDescription>
     </Alert>

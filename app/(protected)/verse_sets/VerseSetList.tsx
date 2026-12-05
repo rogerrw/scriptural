@@ -6,9 +6,8 @@ import { Separator } from '@/component-library/separator';
 import { VerseSet } from '@prisma/client';
 import { usePathname, useRouter } from 'next/navigation';
 
-const itemClass =
-  'my-1 w-full justify-start text-left text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800';
-const selectedClass = 'bg-gray-800 text-gray-100 dark:bg-gray-800 dark:text-gray-100';
+const itemClass = 'my-1 w-full justify-start text-left text-foreground hover:bg-accent';
+const selectedClass = 'bg-accent text-accent-foreground';
 
 const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
   const router = useRouter();
@@ -16,7 +15,7 @@ const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
   const allSelected = pathname === '/verse_sets';
 
   return (
-    <ScrollArea className="h-full w-full rounded-b-lg bg-gray-900 p-2">
+    <ScrollArea className="h-full w-full rounded-b-lg bg-card p-2">
       <Button
         className={`${itemClass} ${allSelected ? selectedClass : ''}`}
         variant="ghost"
@@ -26,7 +25,7 @@ const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
       >
         All verses
       </Button>
-      {verseSets.length > 0 && <Separator className="bg-gray-200 dark:bg-gray-800" />}
+      {verseSets.length > 0 && <Separator className="bg-border" />}
       {verseSets.map((verseSet, index) => {
         const selected = pathname === `/verse_sets/${verseSet.id}`;
         return (
@@ -40,9 +39,7 @@ const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
             >
               {verseSet.name}
             </Button>
-            {index !== verseSets.length - 1 && (
-              <Separator className="bg-gray-200 dark:bg-gray-800" />
-            )}
+            {index !== verseSets.length - 1 && <Separator className="bg-border" />}
           </div>
         );
       })}

@@ -114,7 +114,7 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-2xl border-none bg-gray-800 text-gray-700 hover:text-gray-900 dark:bg-gray-900 dark:text-gray-300">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Add Verse</DialogTitle>
           <DialogDescription>Enter the details of the verse you want to add.</DialogDescription>

@@ -30,6 +30,10 @@ export const {
         session.user.role = token.role as UserRole;
       }
 
+      if (session.user) {
+        session.user.theme = typeof token.theme === 'string' ? token.theme : null;
+      }
+
       return session;
     },
     async jwt({ token }) {
@@ -44,6 +48,7 @@ export const {
       }
 
       token.role = user.role;
+      token.theme = user.theme;
       return token;
     },
   },

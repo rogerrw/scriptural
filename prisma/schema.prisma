@@ -14,6 +14,7 @@ model User {
   experience     Int             @default(0)
   reviewLimit    Int             @default(10)
   timezone       String?
+  theme          String          @default("dark")
   password       String?
   emailVerified  DateTime?       @map("email_verified")
   image          String?

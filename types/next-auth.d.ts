@@ -3,6 +3,7 @@ import NextAuth, { type DefaultSession } from 'next-auth';
 
 export type ExtendedUser = DefaultSession['user'] & {
   role: UserRole;
+  theme: string | null;
 };
 
 declare module 'next-auth' {

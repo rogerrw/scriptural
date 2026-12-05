@@ -1,30 +1,51 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { updateReviewSettings } from '@/actions/reviewSettings';
+import { updateTheme } from '@/actions/theme';
 import { FormError, FormSuccess } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
 import { Input } from '@/component-library/input';
 import { Label } from '@/component-library/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/component-library/select';
 import { REVIEW_LIMIT_MAX, REVIEW_LIMIT_MIN } from '@/lib/reviewSettings';
+import { isThemeId, THEME_OPTIONS, themeMarkers, type ThemeId } from '@/lib/theme';
 
 const accountOptions = [
   'Review',
+  'Appearance',
   'Profile',
   'Email',
   'Password',
   'Notifications',
-  'Appearance',
 ] as const;
 
 type AccountOption = (typeof accountOptions)[number];
 
-type AccountSectionsProps = {
+type ReviewSectionProps = {
   reviewLimit: number;
   timezone: string | null;
 };
 
-const ReviewSection = ({ reviewLimit, timezone }: AccountSectionsProps) => {
+type AccountSectionsProps = ReviewSectionProps & {
+  theme: ThemeId;
+};
+
+function applyDocumentTheme(theme: ThemeId) {
+  const markers = themeMarkers(theme);
+  document.documentElement.classList.toggle('dark', markers.darkClass);
+  document.body.dataset.mode = markers.dataMode;
+}
+
+const ReviewSection = ({ reviewLimit, timezone }: ReviewSectionProps) => {
   const [limit, setLimit] = useState(String(reviewLimit));
   const [zone, setZone] = useState(timezone ?? '');
   const [error, setError] = useState<string | undefined>();
@@ -76,7 +97,90 @@ const ReviewSection = ({ reviewLimit, timezone }: AccountSectionsProps) => {
   );
 };
 
-const AccountSections = ({ reviewLimit, timezone }: AccountSectionsProps) => {
+const AppearanceSection = ({ theme }: { theme: ThemeId }) => {
+  const router = useRouter();
+  const { update } = useSession();
+  const [selected, setSelected] = useState(theme);
+  const [saved, setSaved] = useState(theme);
+  const [seen, setSeen] = useState(theme);
+  const [error, setError] = useState<string | undefined>();
+  const [success, setSuccess] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false);
+
+  if (theme !== seen) {
+    setSeen(theme);
+    setSelected(theme);
+    setSaved(theme);
+  }
+
+  const chooseTheme = (value: string) => {
+    if (!isThemeId(value) || saving) {
+      return;
+    }
+
+    const previous = saved;
+    setSelected(value);
+    setError(undefined);
+    setSuccess(undefined);
+    applyDocumentTheme(value);
+    setSaving(true);
+
+    void (async () => {
+      try {
+        const result = await updateTheme(value);
+        if ('error' in result) {
+          setSelected(previous);
+          applyDocumentTheme(previous);
+          setError(result.error);
+          return;
+        }
+
+        const nextSession = await update({ theme: value });
+        if (!nextSession) {
+          await updateTheme(previous);
+          setSelected(previous);
+          applyDocumentTheme(previous);
+          setError('Theme could not be saved.');
+          return;
+        }
+
+        setSaved(value);
+        setSuccess(result.success);
+        router.refresh();
+      } catch {
+        applyDocumentTheme(previous);
+        setSelected(previous);
+        setError('Theme could not be saved.');
+      } finally {
+        setSaving(false);
+      }
+    })();
+  };
+
+  return (
+    <div id="appearance-settings" className="flex flex-col gap-4">
+      <FormError message={error} />
+      <FormSuccess message={success} />
+      <div>
+        <Label htmlFor="theme">Theme</Label>
+        <Select value={selected} disabled={saving} onValueChange={chooseTheme}>
+          <SelectTrigger id="theme" className="w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {THEME_OPTIONS.map((option) => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+};
+
+const AccountSections = ({ reviewLimit, timezone, theme }: AccountSectionsProps) => {
   const [selected, setSelected] = useState<AccountOption>('Review');
 
   return (
@@ -97,6 +201,8 @@ const AccountSections = ({ reviewLimit, timezone }: AccountSectionsProps) => {
         <p>{selected}</p>
         {selected === 'Review' ? (
           <ReviewSection reviewLimit={reviewLimit} timezone={timezone} />
+        ) : selected === 'Appearance' ? (
+          <AppearanceSection theme={theme} />
         ) : (
           <p>This setting is not available yet.</p>
         )}

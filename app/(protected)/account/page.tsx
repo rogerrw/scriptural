@@ -1,4 +1,5 @@
 import { auth } from '@/auth';
+import { accountTheme } from '@/lib/theme';
 import prisma from '@/prisma';
 import AccountSections from './AccountSections';
 
@@ -11,13 +12,19 @@ const AccountPage = async () => {
 
   const account = await prisma.user.findUnique({
     where: { id: userId },
-    select: { reviewLimit: true, timezone: true },
+    select: { reviewLimit: true, timezone: true, theme: true },
   });
   if (!account) {
     throw new Error('Account settings rendered without an account');
   }
 
-  return <AccountSections reviewLimit={account.reviewLimit} timezone={account.timezone} />;
+  return (
+    <AccountSections
+      reviewLimit={account.reviewLimit}
+      timezone={account.timezone}
+      theme={accountTheme(account.theme)}
+    />
+  );
 };
 
 export default AccountPage;
