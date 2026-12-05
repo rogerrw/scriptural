@@ -176,7 +176,7 @@ const VerseTyper = ({ verseText, onComplete }: VerseTyperProps) => {
   }, [verseText]);
 
   return (
-    <div className="mx-32 flex-grow justify-center">
+    <div className="mx-4 flex-grow justify-center md:mx-32">
       <VerseTypedText
         verseText={verseText}
         typed={attempt.typed}
