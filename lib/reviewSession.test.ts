@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openReviewSession } from './reviewSession.ts';
+import {
+  chooseReviewSession,
+  openReviewSession,
+  type StoredReviewSession,
+} from './reviewSession.ts';
 import { selectDueReviewSession, type DueVerse } from './dueVerses.ts';
 
 const ME = 'me';
@@ -59,6 +63,97 @@ test('reload keeps the open session and drops verses already finished', () => {
     reviewSession.map((item) => item.reference),
     ['John 1:2'],
   );
+});
+
+function storedSession(
+  id: string,
+  planned: boolean,
+  finishedVerseIds: readonly number[] = [],
+): StoredReviewSession {
+  return { id, endedAt: null, planned, finishedVerseIds };
+}
+
+test('a set review does not take an open Daily Review', () => {
+  const choice = chooseReviewSession({
+    request: 'set',
+    openPlannedSession: storedSession('daily', true),
+    openUnplannedSession: null,
+  });
+  assert.deepEqual(choice, { kind: 'start' });
+});
+
+test('a card review does not take an open Daily Review', () => {
+  const choice = chooseReviewSession({
+    request: 'card',
+    openPlannedSession: storedSession('daily', true),
+    openUnplannedSession: null,
+  });
+  assert.deepEqual(choice, { kind: 'start' });
+});
+
+test('a set review keeps its own open session while a Daily Review is open', () => {
+  const choice = chooseReviewSession({
+    request: 'set',
+    openPlannedSession: storedSession('daily', true, [1]),
+    openUnplannedSession: storedSession('set', false, [2]),
+  });
+  assert.deepEqual(choice, {
+    kind: 'resume',
+    sessionId: 'set',
+    finishedVerseIds: [2],
+    planned: false,
+  });
+});
+
+test('an unfinished set review does not block a new Daily Review plan', () => {
+  const choice = chooseReviewSession({
+    request: 'due',
+    openPlannedSession: null,
+    openUnplannedSession: storedSession('set', false, [1]),
+  });
+  assert.deepEqual(choice, { kind: 'start' });
+});
+
+test('Daily Review resumes the open plan after a set review', () => {
+  const choice = chooseReviewSession({
+    request: 'due',
+    openPlannedSession: storedSession('daily', true, [1, 2]),
+    openUnplannedSession: storedSession('set', false, [1, 2]),
+  });
+  assert.deepEqual(choice, {
+    kind: 'resume',
+    sessionId: 'daily',
+    finishedVerseIds: [1, 2],
+    planned: true,
+  });
+});
+
+test('Daily Review still resumes when its plan is the only open session', () => {
+  const choice = chooseReviewSession({
+    request: 'due',
+    openPlannedSession: storedSession('daily', true),
+    openUnplannedSession: null,
+  });
+  assert.deepEqual(choice, {
+    kind: 'resume',
+    sessionId: 'daily',
+    finishedVerseIds: [],
+    planned: true,
+  });
+});
+
+test('a set review still resumes when it is the only open session', () => {
+  const choice = chooseReviewSession({
+    request: 'set',
+    openPlannedSession: null,
+    openUnplannedSession: storedSession('set', false, [1]),
+  });
+  assert.deepEqual(choice, {
+    kind: 'resume',
+    sessionId: 'set',
+    finishedVerseIds: [1],
+    planned: false,
+  });
 });
 
 test('a ReviewSession with an end time is not resumed', () => {

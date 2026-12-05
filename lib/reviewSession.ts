@@ -34,6 +34,50 @@ export function openReviewSession(input: {
   return { resumed: false, finishedVerseIds: [] };
 }
 
+export type StoredReviewSession = LatestSession & {
+  readonly planned: boolean;
+};
+
+export type ChosenReviewSession =
+  | {
+      readonly kind: 'resume';
+      readonly sessionId: string;
+      readonly finishedVerseIds: readonly number[];
+      readonly planned: boolean;
+    }
+  | { readonly kind: 'start' };
+
+function resumeStoredSession(session: StoredReviewSession): ChosenReviewSession {
+  return {
+    kind: 'resume',
+    sessionId: session.id,
+    finishedVerseIds: session.finishedVerseIds,
+    planned: session.planned,
+  };
+}
+
+// Header Daily Review is the open planned session. A set or card review is the
+// open unplanned session. Finishing one must not close the other.
+export function chooseReviewSession(input: {
+  readonly request: ReviewSessionRequest['kind'];
+  readonly openPlannedSession: StoredReviewSession | null;
+  readonly openUnplannedSession: StoredReviewSession | null;
+}): ChosenReviewSession {
+  if (input.request === 'due') {
+    const planned = input.openPlannedSession;
+    if (planned !== null && planned.endedAt === null) {
+      return resumeStoredSession(planned);
+    }
+    return { kind: 'start' };
+  }
+
+  const unplanned = input.openUnplannedSession;
+  if (unplanned !== null && unplanned.endedAt === null && !unplanned.planned) {
+    return resumeStoredSession(unplanned);
+  }
+  return { kind: 'start' };
+}
+
 export function recordReviewSessionAttempts(input: {
   readonly sessionId: string;
   readonly verseIds: readonly number[];
