@@ -1,6 +1,5 @@
 'use client';
 import React, { useEffect, useTransition, useState } from 'react';
-import { z } from 'zod';
 import { PlusIcon } from 'lucide-react';
 import { Button } from '@/component-library/button';
 import {
@@ -30,13 +29,6 @@ import { fetchVerse } from '@/actions/fetchVerse';
 import { FormError } from '@/app/ui/formMessage';
 import { books, translations } from '@/constants/bible';
 import { Label } from '@/component-library/label';
-
-const AddVerseSchema = z.object({
-  book: z.string(),
-  chapter: z.number(),
-  verse: z.number(),
-  translation: z.string().default('ESV'),
-});
 
 interface AddVerseDialogProps {
   verseSetId: string;
