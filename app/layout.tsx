@@ -3,11 +3,11 @@ import { SessionProvider } from 'next-auth/react';
 import Header from '@/app/header';
 import Footer from './footer';
 import { auth } from '@/auth';
-import { accountTheme, themeMarkers } from '@/lib/theme';
+import { accountViewMode, themeMarkers } from '@/lib/theme';
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
-  const markers = themeMarkers(accountTheme(session?.user?.theme ?? null));
+  const markers = themeMarkers(accountViewMode(session?.user?.viewMode ?? null));
   return (
     <html lang="en" className={markers.darkClass ? 'dark' : undefined}>
       <body data-mode={markers.dataMode} className="font-mono antialiased">

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { updateReviewSettings } from '@/actions/reviewSettings';
-import { updateTheme } from '@/actions/theme';
+import { updateAppearance } from '@/actions/theme';
 import { FormError, FormSuccess } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
 import { Input } from '@/component-library/input';
@@ -17,7 +17,14 @@ import {
   SelectValue,
 } from '@/component-library/select';
 import { REVIEW_LIMIT_MAX, REVIEW_LIMIT_MIN } from '@/lib/reviewSettings';
-import { isThemeId, THEME_OPTIONS, themeMarkers, type ThemeId } from '@/lib/theme';
+import {
+  DARK_THEME_OPTIONS,
+  isDarkThemeId,
+  isLightThemeId,
+  LIGHT_THEME_OPTIONS,
+  type DarkThemeId,
+  type LightThemeId,
+} from '@/lib/theme';
 
 const accountOptions = [
   'Review',
@@ -36,14 +43,9 @@ type ReviewSectionProps = {
 };
 
 type AccountSectionsProps = ReviewSectionProps & {
-  theme: ThemeId;
+  lightTheme: LightThemeId;
+  darkTheme: DarkThemeId;
 };
-
-function applyDocumentTheme(theme: ThemeId) {
-  const markers = themeMarkers(theme);
-  document.documentElement.classList.toggle('dark', markers.darkClass);
-  document.body.dataset.mode = markers.dataMode;
-}
 
 const ReviewSection = ({ reviewLimit, timezone }: ReviewSectionProps) => {
   const [limit, setLimit] = useState(String(reviewLimit));
@@ -97,49 +99,62 @@ const ReviewSection = ({ reviewLimit, timezone }: ReviewSectionProps) => {
   );
 };
 
-const AppearanceSection = ({ theme }: { theme: ThemeId }) => {
+const AppearanceSection = ({
+  lightTheme,
+  darkTheme,
+}: {
+  lightTheme: LightThemeId;
+  darkTheme: DarkThemeId;
+}) => {
   const router = useRouter();
   const { update } = useSession();
-  const [selected, setSelected] = useState(theme);
-  const [saved, setSaved] = useState(theme);
-  const [seen, setSeen] = useState(theme);
+  const [lightSelected, setLightSelected] = useState(lightTheme);
+  const [lightSaved, setLightSaved] = useState(lightTheme);
+  const [lightSeen, setLightSeen] = useState(lightTheme);
+  const [darkSelected, setDarkSelected] = useState(darkTheme);
+  const [darkSaved, setDarkSaved] = useState(darkTheme);
+  const [darkSeen, setDarkSeen] = useState(darkTheme);
   const [error, setError] = useState<string | undefined>();
   const [success, setSuccess] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
-  if (theme !== seen) {
-    setSeen(theme);
-    setSelected(theme);
-    setSaved(theme);
+  if (lightTheme !== lightSeen) {
+    setLightSeen(lightTheme);
+    setLightSelected(lightTheme);
+    setLightSaved(lightTheme);
   }
 
-  const chooseTheme = (value: string) => {
-    if (!isThemeId(value) || saving) {
-      return;
-    }
+  if (darkTheme !== darkSeen) {
+    setDarkSeen(darkTheme);
+    setDarkSelected(darkTheme);
+    setDarkSaved(darkTheme);
+  }
 
-    const previous = saved;
+  const persist = <T extends string>(
+    field: 'lightTheme' | 'darkTheme',
+    value: T,
+    previous: T,
+    setSelected: (next: T) => void,
+    setSaved: (next: T) => void,
+  ) => {
     setSelected(value);
     setError(undefined);
     setSuccess(undefined);
-    applyDocumentTheme(value);
     setSaving(true);
 
     void (async () => {
       try {
-        const result = await updateTheme(value);
+        const result = await updateAppearance({ [field]: value });
         if ('error' in result) {
           setSelected(previous);
-          applyDocumentTheme(previous);
           setError(result.error);
           return;
         }
 
-        const nextSession = await update({ theme: value });
+        const nextSession = await update({ [field]: value });
         if (!nextSession) {
-          await updateTheme(previous);
+          await updateAppearance({ [field]: previous });
           setSelected(previous);
-          applyDocumentTheme(previous);
           setError('Theme could not be saved.');
           return;
         }
@@ -148,7 +163,6 @@ const AppearanceSection = ({ theme }: { theme: ThemeId }) => {
         setSuccess(result.success);
         router.refresh();
       } catch {
-        applyDocumentTheme(previous);
         setSelected(previous);
         setError('Theme could not be saved.');
       } finally {
@@ -157,18 +171,47 @@ const AppearanceSection = ({ theme }: { theme: ThemeId }) => {
     })();
   };
 
+  const chooseLight = (value: string) => {
+    if (!isLightThemeId(value) || saving) {
+      return;
+    }
+    persist('lightTheme', value, lightSaved, setLightSelected, setLightSaved);
+  };
+
+  const chooseDark = (value: string) => {
+    if (!isDarkThemeId(value) || saving) {
+      return;
+    }
+    persist('darkTheme', value, darkSaved, setDarkSelected, setDarkSaved);
+  };
+
   return (
     <div id="appearance-settings" className="flex flex-col gap-4">
       <FormError message={error} />
       <FormSuccess message={success} />
       <div>
-        <Label htmlFor="theme">Theme</Label>
-        <Select value={selected} disabled={saving} onValueChange={chooseTheme}>
-          <SelectTrigger id="theme" className="w-64">
+        <Label htmlFor="light-theme">Light theme</Label>
+        <Select value={lightSelected} disabled={saving} onValueChange={chooseLight}>
+          <SelectTrigger id="light-theme" className="w-64">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {THEME_OPTIONS.map((option) => (
+            {LIGHT_THEME_OPTIONS.map((option) => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="dark-theme">Dark theme</Label>
+        <Select value={darkSelected} disabled={saving} onValueChange={chooseDark}>
+          <SelectTrigger id="dark-theme" className="w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {DARK_THEME_OPTIONS.map((option) => (
               <SelectItem key={option.id} value={option.id}>
                 {option.label}
               </SelectItem>
@@ -180,7 +223,12 @@ const AppearanceSection = ({ theme }: { theme: ThemeId }) => {
   );
 };
 
-const AccountSections = ({ reviewLimit, timezone, theme }: AccountSectionsProps) => {
+const AccountSections = ({
+  reviewLimit,
+  timezone,
+  lightTheme,
+  darkTheme,
+}: AccountSectionsProps) => {
   const [selected, setSelected] = useState<AccountOption>('Review');
 
   return (
@@ -202,7 +250,7 @@ const AccountSections = ({ reviewLimit, timezone, theme }: AccountSectionsProps)
         {selected === 'Review' ? (
           <ReviewSection reviewLimit={reviewLimit} timezone={timezone} />
         ) : selected === 'Appearance' ? (
-          <AppearanceSection theme={theme} />
+          <AppearanceSection lightTheme={lightTheme} darkTheme={darkTheme} />
         ) : (
           <p>This setting is not available yet.</p>
         )}

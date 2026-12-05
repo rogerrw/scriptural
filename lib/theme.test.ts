@@ -2,26 +2,46 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { accountTheme, themeMarkers } from './theme.ts';
+import { accountDarkTheme, accountLightTheme, accountViewMode, themeMarkers } from './theme.ts';
 
-test('a stored theme id is kept', () => {
-  assert.equal(accountTheme('dark'), 'dark');
-  assert.equal(accountTheme('paper'), 'paper');
+test('a stored view mode is kept', () => {
+  assert.equal(accountViewMode('light'), 'light');
+  assert.equal(accountViewMode('dark'), 'dark');
 });
 
-test('a missing or unknown theme falls back to dark', () => {
-  assert.equal(accountTheme(null), 'dark');
-  assert.equal(accountTheme(''), 'dark');
-  assert.equal(accountTheme('light'), 'dark');
-  assert.equal(accountTheme('DARK'), 'dark');
+test('a missing or unknown view mode falls back to dark', () => {
+  assert.equal(accountViewMode(null), 'dark');
+  assert.equal(accountViewMode(''), 'dark');
+  assert.equal(accountViewMode('paper'), 'dark');
+  assert.equal(accountViewMode('LIGHT'), 'dark');
 });
 
-test('dark marks the document for the slate palette', () => {
+test('a stored light theme is kept', () => {
+  assert.equal(accountLightTheme('paper'), 'paper');
+});
+
+test('a missing or unknown light theme falls back to paper', () => {
+  assert.equal(accountLightTheme(null), 'paper');
+  assert.equal(accountLightTheme(''), 'paper');
+  assert.equal(accountLightTheme('dark'), 'paper');
+});
+
+test('a stored dark theme is kept', () => {
+  assert.equal(accountDarkTheme('dark'), 'dark');
+});
+
+test('a missing or unknown dark theme falls back to dark', () => {
+  assert.equal(accountDarkTheme(null), 'dark');
+  assert.equal(accountDarkTheme(''), 'dark');
+  assert.equal(accountDarkTheme('paper'), 'dark');
+});
+
+test('light view mode marks the document for the paper palette', () => {
+  assert.deepEqual(themeMarkers('light'), { darkClass: false, dataMode: 'light' });
+});
+
+test('dark view mode marks the document for the slate palette', () => {
   assert.deepEqual(themeMarkers('dark'), { darkClass: true, dataMode: 'dark' });
-});
-
-test('paper marks the document for the light palette', () => {
-  assert.deepEqual(themeMarkers('paper'), { darkClass: false, dataMode: 'light' });
 });
 
 function cssBlock(css: string, selectorIndex: number): string {
