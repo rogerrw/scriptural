@@ -11,6 +11,12 @@ import {
 import { useSession } from 'next-auth/react';
 
 import { updateAppearance } from '@/actions/theme';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/component-library/tooltip';
 import { accountViewMode, themeMarkers, type ViewMode } from '@/lib/theme';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -80,17 +86,25 @@ const ViewModeToggle = () => {
 
   const nextMode: ViewMode = selected === 'dark' ? 'light' : 'dark';
   const Icon = nextMode === 'light' ? SunIcon : MoonIcon;
+  const label = nextMode === 'light' ? 'Toggle light mode' : 'Toggle dark mode';
 
   return (
-    <button
-      type="button"
-      aria-label={nextMode === 'light' ? 'Light mode' : 'Dark mode'}
-      disabled={saving}
-      className="ml-auto opacity-50 transition-opacity hover:opacity-100"
-      onClick={() => choose(nextMode)}
-    >
-      <Icon className="h-4 w-4" />
-    </button>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            disabled={saving}
+            className="ml-auto opacity-50 transition-opacity hover:opacity-100"
+            onClick={() => choose(nextMode)}
+          >
+            <Icon className="h-4 w-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
 
