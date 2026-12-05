@@ -18,7 +18,8 @@ const HomePage = async () => {
     where: { id: userId },
     select: { timezone: true },
   });
-  const streakQuery = reviewStreakQuery(accountTimeZone(account?.timezone ?? null), new Date());
+  const timeZone = accountTimeZone(account?.timezone ?? null);
+  const streakQuery = reviewStreakQuery(timeZone, new Date());
 
   const [practicedVerses, completedReviewSessions, completedSessions] = await Promise.all([
     prisma.userVerse.count({
@@ -60,7 +61,7 @@ const HomePage = async () => {
           <CardTitle>Verses Reviewed</CardTitle>
         </CardHeader>
         <CardContent>
-          <ReviewYearHeatmap />
+          <ReviewYearHeatmap timeZone={timeZone} />
         </CardContent>
       </Card>
     </div>
