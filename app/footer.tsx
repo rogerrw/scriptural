@@ -25,7 +25,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="fadein mx-8 flex gap-8 px-8 py-2">
+    <footer className="fadein mx-8 flex flex-wrap gap-8 px-8 py-2">
       {renderFooterLink('/about', 'About', <InfoIcon className="h-4 w-4" />)}
       {renderFooterLink('/support', 'Support', <HandHeartIcon className="h-4 w-4" />)}
       {renderFooterLink('/terms', 'Terms', <FileTextIcon className="h-4 w-4" />)}
