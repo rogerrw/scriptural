@@ -42,8 +42,8 @@ import {
 
 const menuLinkClass =
   'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-foreground hover:bg-accent';
-const logoutLinkClass =
-  'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-destructive hover:bg-accent';
+const logoutControlClass =
+  'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-destructive hover:bg-accent';
 
 export function MobileHeaderMenu() {
   const [open, setOpen] = useState(false);
@@ -87,9 +87,9 @@ export function MobileHeaderMenu() {
             <SettingsIcon className="h-4 w-4" />
             Account settings
           </Link>
-          <Link
-            href="/"
-            className={logoutLinkClass}
+          <button
+            type="button"
+            className={logoutControlClass}
             onClick={() => {
               close();
               startTransition(logout);
@@ -97,7 +97,7 @@ export function MobileHeaderMenu() {
           >
             <LogOutIcon className="h-4 w-4" />
             Logout
-          </Link>
+          </button>
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
@@ -168,15 +168,12 @@ export function DesktopHeaderActions() {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
-            <Link
-              className="flex w-full cursor-pointer items-center gap-2 text-destructive"
-              href="/"
-              onClick={() => startTransition(logout)}
-            >
-              <LogOutIcon className="h-4 w-4" />
-              Logout
-            </Link>
+          <DropdownMenuItem
+            className="cursor-pointer text-destructive"
+            onSelect={() => startTransition(logout)}
+          >
+            <LogOutIcon className="h-4 w-4" />
+            Logout
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
