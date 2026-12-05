@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useTransition } from 'react';
 
 import { fetchVerse } from '@/actions/fetchVerse';
+import { FormError } from '@/app/ui/formMessage';
 import { Combobox } from '@/component-library/combobox';
 import { Input } from '@/component-library/input';
 import { Label } from '@/component-library/label';
@@ -29,17 +30,40 @@ const SearchPage = () => {
   const [verseNumber, setVerseNumber] = useState<number | undefined>();
   const [translation, setTranslation] = useState<string>('ESV');
   const [fetchedVerse, setFetchedVerse] = useState<IVerseResult | undefined>();
+  const [lookupError, setLookupError] = useState<string | undefined>();
   const [isPending, startTransition] = useTransition();
   useEffect(() => {
     if (!book || !chapterNumber || !verseNumber) {
       setFetchedVerse(undefined);
+      setLookupError(undefined);
       return;
     }
 
-    fetchVerse(book, chapterNumber, verseNumber, translation).then((data) => {
-      setFetchedVerse(data as IVerseResult);
-    });
+    let ignore = false;
+    setLookupError(undefined);
+    fetchVerse(book, chapterNumber, verseNumber, translation)
+      .then((data) => {
+        if (ignore) return;
+        if (!data) {
+          setFetchedVerse(undefined);
+          setLookupError('This verse does not exist in the Bible.');
+          return;
+        }
+        setFetchedVerse(data);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setFetchedVerse(undefined);
+        setLookupError('This verse could not be found.');
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, [book, chapterNumber, verseNumber, translation]);
+
+  const shownVerse =
+    fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}` ? fetchedVerse : undefined;
   return (
     <div className="fadein flex flex-col gap-4">
       <Card className="flex flex-row justify-center gap-4 border-none bg-gray-900 px-8 py-4">
@@ -96,10 +120,10 @@ const SearchPage = () => {
           </Select>
         </div>
       </Card>
-      {fetchedVerse && (
+      {shownVerse && (
         <div className="fadein flex flex-col gap-4">
           <VerseCard
-            verseText={fetchedVerse.text}
+            verseText={shownVerse.text}
             verseNumber={verseNumber}
             book={book}
             chapterNumber={chapterNumber}
@@ -107,6 +131,7 @@ const SearchPage = () => {
           />
         </div>
       )}
+      {!shownVerse && <FormError message={lookupError} />}
     </div>
   );
 };
