@@ -51,10 +51,7 @@ const CreateVerseSetDialog = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          className="text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700"
-        >
+        <Button variant="ghost">
           <PlusIcon className="h-4 w-4" />
         </Button>
       </DialogTrigger>

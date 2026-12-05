@@ -41,9 +41,9 @@ import {
 } from '@/component-library/tooltip';
 
 const menuLinkClass =
-  'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800';
+  'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-foreground hover:bg-accent';
 const logoutControlClass =
-  'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-red-400 hover:bg-gray-100 dark:hover:bg-gray-800';
+  'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-destructive hover:bg-accent';
 
 export function MobileHeaderMenu() {
   const [open, setOpen] = useState(false);
@@ -82,7 +82,7 @@ export function MobileHeaderMenu() {
             <ListIcon className="h-4 w-4" />
             Verse sets
           </Link>
-          <Separator className="my-2 bg-gray-200 dark:bg-gray-800" />
+          <Separator className="my-2 bg-border" />
           <Link href="/account" className={menuLinkClass} onClick={close}>
             <SettingsIcon className="h-4 w-4" />
             Account settings
@@ -130,7 +130,7 @@ export function DesktopHeaderActions() {
               <SearchIcon className="h-4 w-4" />
             </Link>
           </TooltipTrigger>
-          <TooltipContent className="border-none dark:bg-gray-800 dark:text-gray-100">
+          <TooltipContent>
             <p>Search for a verse</p>
           </TooltipContent>
         </Tooltip>
@@ -145,14 +145,17 @@ export function DesktopHeaderActions() {
               <ListIcon className="h-4 w-4" />
             </Link>
           </TooltipTrigger>
-          <TooltipContent className="border-none dark:bg-gray-800 dark:text-gray-100">
+          <TooltipContent>
             <p>Verse sets</p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="link" className="opacity-50 transition-opacity hover:opacity-100">
+          <Button
+            variant="ghost"
+            className="text-foreground opacity-50 transition-opacity hover:bg-transparent hover:text-foreground hover:opacity-100"
+          >
             <UserIcon className="h-4 w-4" />
             <ChevronDownIcon className="h-4 w-4" />
           </Button>
@@ -166,7 +169,7 @@ export function DesktopHeaderActions() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            className="cursor-pointer text-red-400"
+            className="cursor-pointer text-destructive"
             onSelect={() => startTransition(logout)}
           >
             <LogOutIcon className="h-4 w-4" />
