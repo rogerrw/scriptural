@@ -7,6 +7,7 @@ export type DueVerse = {
   readonly reviewCount: number;
   readonly mastery: number | null;
   readonly setNames: readonly string[];
+  readonly setIds?: readonly string[];
 };
 
 export type CardVerse = {
@@ -52,7 +53,7 @@ export function selectDueReviewSession<Verse extends DueVerse>(input: {
   readonly userId: string;
   readonly now: Date;
   readonly reviewLimit: number;
-  readonly setName?: string;
+  readonly setId?: string;
   readonly finishedVerseIds?: readonly number[];
 }): readonly Verse[] {
   const finished = new Set(input.finishedVerseIds ?? []);
@@ -62,7 +63,7 @@ export function selectDueReviewSession<Verse extends DueVerse>(input: {
   for (const verse of input.verses) {
     const belongs =
       verse.userId === input.userId &&
-      (input.setName === undefined || verse.setNames.includes(input.setName));
+      (input.setId === undefined || (verse.setIds ?? []).includes(input.setId));
     if (!belongs || finished.has(verse.id) || taken.has(verse.id)) {
       continue;
     }
