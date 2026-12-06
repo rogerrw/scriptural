@@ -20,8 +20,8 @@ type VerseSetContentProps = {
 
 const VerseSetContent = ({ verseSetId, verseSet }: VerseSetContentProps) => {
   return (
-    <div className="fadein flex h-full max-h-full flex-col gap-8 py-4">
-      <h1 className="text-3xl font-bold">{verseSet.name}</h1>
+    <div className="fadein flex h-full min-h-0 flex-col gap-8 overflow-hidden py-4">
+      <h1 className="break-words text-3xl font-bold">{verseSet.name}</h1>
       <div className="flex flex-row gap-2">
         <Button asChild>
           <Link href={`/review?setId=${verseSetId}`} className="flex items-center gap-2">
@@ -31,8 +31,8 @@ const VerseSetContent = ({ verseSetId, verseSet }: VerseSetContentProps) => {
         </Button>
         <AddVerseDialog verseSetId={verseSetId} />
       </div>
-      <ScrollArea className="" type="always">
-        <div className="flex flex-col gap-4">
+      <ScrollArea className="min-h-0 flex-1" type="always">
+        <div className="flex flex-col gap-4 pr-4">
           {verseSet.verses.map((verse) => (
             <VerseCard
               key={verse.id}

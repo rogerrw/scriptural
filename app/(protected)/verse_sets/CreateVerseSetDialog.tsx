@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { PlusIcon } from 'lucide-react';
 import { Button } from '@/component-library/button';
-import { VerseSetSchema } from '@/app/(protected)/verse_sets/schema';
+import { VERSE_SET_NAME_MAX_LENGTH, VerseSetSchema } from '@/app/(protected)/verse_sets/schema';
 import {
   Dialog,
   DialogContent,
@@ -71,8 +71,19 @@ const CreateVerseSetDialog = () => {
                     <FormItem>
                       <FormLabel>Set name</FormLabel>
                       <FormControl>
-                        <Input {...field} disabled={isPending} id="name" />
+                        <Input
+                          {...field}
+                          disabled={isPending}
+                          id="name"
+                          maxLength={VERSE_SET_NAME_MAX_LENGTH}
+                          onChange={(event) => {
+                            field.onChange(event.target.value.slice(0, VERSE_SET_NAME_MAX_LENGTH));
+                          }}
+                        />
                       </FormControl>
+                      <p className="text-right text-sm text-muted-foreground">
+                        {field.value.length} / {VERSE_SET_NAME_MAX_LENGTH}
+                      </p>
                     </FormItem>
                   );
                 }}

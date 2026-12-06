@@ -9,7 +9,7 @@ import VerseCard from '@/component-library/verse-card';
 
 const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
   return (
-    <div className="fadein flex h-full max-h-full flex-col gap-8 py-4">
+    <div className="fadein flex h-full min-h-0 flex-col gap-8 overflow-hidden py-4">
       <h1 className="text-3xl font-bold">All verses</h1>
       <div className="flex flex-row gap-2">
         <Button asChild>
@@ -19,8 +19,8 @@ const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
           </Link>
         </Button>
       </div>
-      <ScrollArea className="h-full" type="always">
-        <div className="flex h-full flex-col gap-4">
+      <ScrollArea className="min-h-0 flex-1" type="always">
+        <div className="flex flex-col gap-4 pr-4">
           {verses.map((verse) => (
             <VerseCard
               key={verse.id}
