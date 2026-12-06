@@ -17,7 +17,7 @@ const VerseSetsLayout = async ({ children }: { children: React.ReactNode }) => {
   const verseSets = await fetchVerseSets(userId);
 
   return (
-    <div className="fadein flex flex-row justify-center gap-8">
+    <div className="fadein flex flex-row justify-center gap-10">
       <Card className="box-border h-full w-80 max-w-80 border-none">
         <div className="flex items-center justify-between rounded-t-lg bg-muted p-4">
           <span className="ml-2 font-bold text-foreground">Verse Sets</span>

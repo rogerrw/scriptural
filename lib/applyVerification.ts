@@ -64,7 +64,10 @@ function tokenFrom(row: StoredToken): Token {
 
 export async function worldForEmail(email: string): Promise<World> {
   const [user, tokens] = await Promise.all([
-    prisma.user.findUnique({ where: { email } }),
+    prisma.user.findUnique({
+      where: { email },
+      select: { email: true, name: true, password: true, emailVerified: true },
+    }),
     prisma.verificationRequest.findMany({ where: { identifier: email } }),
   ]);
   return {
@@ -241,7 +244,10 @@ async function withNameTaken(command: Command): Promise<Command> {
   if (command.kind !== 'register') {
     return command;
   }
-  const existing = await prisma.user.findUnique({ where: { name: command.name } });
+  const existing = await prisma.user.findUnique({
+    where: { name: command.name },
+    select: { id: true },
+  });
   return existing ? { ...command, nameTaken: true } : command;
 }
 

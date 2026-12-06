@@ -1,5 +1,4 @@
 'use client';
-import React from 'react';
 import { Button } from '@/component-library/button';
 import { ScrollArea } from '@/component-library/scroll-area';
 import { Separator } from '@/component-library/separator';

@@ -23,11 +23,23 @@ export function signInCallback(db: AuthDb): Callbacks['signIn'] {
       return true;
     }
 
-    const existingUser = await db.user.findUnique({ where: { id: user.id } });
+    const existingUser = await db.user.findUnique({
+      where: { id: user.id },
+      select: {
+        emailVerified: true,
+        viewMode: true,
+        lightTheme: true,
+        darkTheme: true,
+      },
+    });
 
     if (!existingUser?.emailVerified) {
       return false;
     }
+
+    user.viewMode = existingUser.viewMode;
+    user.lightTheme = existingUser.lightTheme;
+    user.darkTheme = existingUser.darkTheme;
 
     // TODO: Add 2-factor authentication check
 

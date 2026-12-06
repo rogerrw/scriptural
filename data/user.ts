@@ -3,6 +3,7 @@ export const getUserById = async (id: string) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id },
+      select: { role: true, viewMode: true, lightTheme: true, darkTheme: true },
     });
 
     return user;
@@ -15,6 +16,7 @@ export const getUserByEmail = async (email: string) => {
   try {
     const user = await prisma.user.findUnique({
       where: { email },
+      select: { id: true, email: true, name: true, password: true, emailVerified: true },
     });
     return user;
   } catch (error) {
