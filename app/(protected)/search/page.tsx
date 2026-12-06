@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useTransition } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { fetchVerse } from '@/actions/fetchVerse';
 import { FormError } from '@/app/ui/formMessage';
@@ -31,7 +31,6 @@ const SearchPage = () => {
   const [translation, setTranslation] = useState<string>('ESV');
   const [fetchedVerse, setFetchedVerse] = useState<IVerseResult | undefined>();
   const [lookupError, setLookupError] = useState<string | undefined>();
-  const [isPending, startTransition] = useTransition();
   useEffect(() => {
     if (!book || !chapterNumber || !verseNumber) {
       setFetchedVerse(undefined);
@@ -66,7 +65,7 @@ const SearchPage = () => {
     fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}` ? fetchedVerse : undefined;
   return (
     <div className="fadein flex flex-col gap-4">
-      <Card className="flex flex-row justify-center gap-4 border-none bg-gray-900 px-8 py-4">
+      <Card className="flex flex-row justify-center gap-4 border-none px-8 py-4">
         <div className="flex flex-col gap-2">
           <Label className="text-xs">Book</Label>
           <Combobox
@@ -85,7 +84,6 @@ const SearchPage = () => {
             type="number"
             className="h-10 dark:bg-background"
             onChange={(e) => setChapterNumber(Number(e.target.value))}
-            disabled={isPending}
             value={chapterNumber || ''}
             required
           />
@@ -96,7 +94,6 @@ const SearchPage = () => {
             type="number"
             className="h-10 dark:bg-background"
             onChange={(e) => setVerseNumber(Number(e.target.value))}
-            disabled={isPending}
             value={verseNumber || ''}
             required
           />

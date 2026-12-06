@@ -20,9 +20,9 @@ const Letter = ({ referenceChar, typedChar }: { referenceChar: string; typedChar
     return <div className="opacity-50">{referenceChar}</div>;
   }
   if (charMatches(typedChar, referenceChar)) {
-    return <div className="text-white">{typedChar}</div>;
+    return <div className="text-foreground">{typedChar}</div>;
   }
-  return <div className="text-red-400 line-through">{typedChar}</div>;
+  return <div className="text-destructive line-through">{typedChar}</div>;
 };
 
 function wordCut(typed: string): number {

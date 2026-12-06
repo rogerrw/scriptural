@@ -18,7 +18,8 @@ const HomePage = async () => {
     where: { id: userId },
     select: { timezone: true },
   });
-  const streakQuery = reviewStreakQuery(accountTimeZone(account?.timezone ?? null), new Date());
+  const timeZone = accountTimeZone(account?.timezone ?? null);
+  const streakQuery = reviewStreakQuery(timeZone, new Date());
 
   const [practicedVerses, completedReviewSessions, completedSessions] = await Promise.all([
     prisma.userVerse.count({
@@ -47,7 +48,7 @@ const HomePage = async () => {
       <StoreBrowserTimezone stored={account?.timezone ?? null} />
       <p>Practiced verses: {practicedVerses}</p>
       <p>Completed review sessions: {completedReviewSessions}</p>
-      <Card className="mt-8 border-none bg-transparent text-gray-700 dark:bg-gray-900 dark:text-gray-300">
+      <Card className="mt-8 border-none bg-card text-card-foreground">
         <CardHeader>
           <CardTitle>Daily Review</CardTitle>
         </CardHeader>
@@ -55,12 +56,12 @@ const HomePage = async () => {
           <ReviewStreak days={streak.days} />
         </CardContent>
       </Card>
-      <Card className="mt-8 border-none bg-transparent text-gray-700 dark:bg-gray-900 dark:text-gray-300">
+      <Card className="mt-8 border-none bg-card text-card-foreground">
         <CardHeader>
           <CardTitle>Verses Reviewed</CardTitle>
         </CardHeader>
         <CardContent>
-          <ReviewYearHeatmap />
+          <ReviewYearHeatmap timeZone={timeZone} />
         </CardContent>
       </Card>
     </div>

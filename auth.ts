@@ -30,6 +30,12 @@ export const {
         session.user.role = token.role as UserRole;
       }
 
+      if (session.user) {
+        session.user.viewMode = typeof token.viewMode === 'string' ? token.viewMode : null;
+        session.user.lightTheme = typeof token.lightTheme === 'string' ? token.lightTheme : null;
+        session.user.darkTheme = typeof token.darkTheme === 'string' ? token.darkTheme : null;
+      }
+
       return session;
     },
     async jwt({ token }) {
@@ -44,6 +50,9 @@ export const {
       }
 
       token.role = user.role;
+      token.viewMode = user.viewMode;
+      token.lightTheme = user.lightTheme;
+      token.darkTheme = user.darkTheme;
       return token;
     },
   },
