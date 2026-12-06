@@ -1,12 +1,11 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Asterisk, RotateCw } from 'lucide-react';
+import { Asterisk } from 'lucide-react';
 import { Input } from '../input';
 import { Toggle } from '../toggle';
 import { Card } from '../card';
 import { Progress } from '../progress';
 import { ScrollArea } from '../scroll-area';
-import { Button } from '../button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
 import { cn } from '@/lib/utils';
 import {
@@ -459,7 +458,7 @@ const VerseTyper = ({
   const [punctuationOn, setPunctuationOn] = useState(true);
   const [revealed, setRevealed] = useState(false);
   const [caretIdle, setCaretIdle] = useState(false);
-  const [timerStart, setTimerStart] = useState(() => Date.now());
+  const [timerStart] = useState(() => Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
@@ -615,17 +614,6 @@ const VerseTyper = ({
   function keepTypingFocus(event: React.PointerEvent) {
     event.preventDefault();
     inputRef.current?.focus();
-  }
-
-  function restartVerse() {
-    finishedRef.current = false;
-    originRef.current = null;
-    lineTop.current = null;
-    setRevealed(false);
-    setAttempt(startAttempt(verseText));
-    setTimerStart(Date.now());
-    setElapsedSeconds(0);
-    resume();
   }
 
   function changePunctuation(next: boolean) {
@@ -814,18 +802,6 @@ const VerseTyper = ({
           <p className={cn(metaClass, 'mt-1 text-right text-xs')}>
             ({queuePosition} of {queueTotal})
           </p>
-        </div>
-        <div className="mt-3 flex items-center justify-center">
-          <Button
-            type="button"
-            variant="ghost"
-            className="size-10 px-0 text-muted-foreground hover:text-foreground"
-            aria-label="Restart verse"
-            onPointerDown={keepTypingFocus}
-            onClick={restartVerse}
-          >
-            <RotateCw />
-          </Button>
         </div>
       </div>
     </div>
