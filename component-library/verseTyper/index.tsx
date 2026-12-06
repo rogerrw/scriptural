@@ -652,8 +652,8 @@ const VerseTyper = ({
   const punctuationTip = punctuationOn ? 'skip punctuation' : 'Require punctuation';
 
   return (
-    <div className="flex min-h-[calc(100dvh-11rem)] w-full flex-col items-center px-4 md:px-0">
-      <div className="my-auto flex w-full max-w-3xl flex-col py-8">
+    <div className="-mx-8 flex h-full min-h-0 w-[calc(100%+4rem)] flex-col items-center px-4 md:mx-0 md:min-h-[calc(100dvh-11rem)] md:w-full md:px-0">
+      <div className="flex w-full max-w-3xl flex-col md:my-auto md:py-8">
         <div className="mb-3 flex w-full items-center justify-between gap-2">
           <p
             className="font-mono text-xs tabular-nums text-muted-foreground dark:text-gray-400"
