@@ -190,8 +190,8 @@ async function dueVerses(input: {
     where: { userId },
     select: {
       ...PASSAGE,
-      _count: { select: { userVerseReviews: true } },
-      userVerseReviews: { select: { grade: true }, orderBy: { grade: 'desc' }, take: 1 },
+      lastReviewedAt: true,
+      highestScore: true,
       VerseSetVerse: { select: { verseSet: { select: { id: true, name: true } } } },
     },
   });
@@ -202,8 +202,8 @@ async function dueVerses(input: {
     reference: verseReference(row),
     translation: row.translation,
     nextReviewAt: row.nextReviewAt,
-    reviewCount: row._count.userVerseReviews,
-    mastery: row.userVerseReviews[0]?.grade ?? null,
+    reviewCount: row.lastReviewedAt === null ? 0 : 1,
+    mastery: row.highestScore,
     setNames: row.VerseSetVerse.map((link) => link.verseSet.name),
     setIds: row.VerseSetVerse.map((link) => link.verseSet.id),
     passage: row,
