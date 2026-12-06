@@ -1,8 +1,7 @@
 import { auth } from '@/auth';
 import { publicProfile } from '@/lib/profile';
-import { accountDarkTheme, accountLightTheme } from '@/lib/theme';
 import prisma from '@/prisma';
-import AccountSections from './AccountSections';
+import AccountSection from './AccountSection';
 
 const AccountPage = async () => {
   const session = await auth();
@@ -13,14 +12,7 @@ const AccountPage = async () => {
 
   const account = await prisma.user.findUnique({
     where: { id: userId },
-    select: {
-      reviewLimit: true,
-      timezone: true,
-      lightTheme: true,
-      darkTheme: true,
-      name: true,
-      created_at: true,
-    },
+    select: { name: true, created_at: true, timezone: true, reviewLimit: true },
   });
   if (!account) {
     throw new Error('Account settings rendered without an account');
@@ -29,14 +21,15 @@ const AccountPage = async () => {
   const profile = publicProfile(account);
 
   return (
-    <AccountSections
-      reviewLimit={account.reviewLimit}
-      timezone={account.timezone}
-      lightTheme={accountLightTheme(account.lightTheme)}
-      darkTheme={accountDarkTheme(account.darkTheme)}
-      username={profile.username}
-      memberSince={profile.memberSince}
-    />
+    <div className="fadein flex w-full flex-col gap-4">
+      <h1 className="text-2xl font-bold">{profile.username}</h1>
+      <AccountSection
+        username={profile.username}
+        memberSince={profile.memberSince}
+        reviewLimit={account.reviewLimit}
+        timezone={account.timezone}
+      />
+    </div>
   );
 };
 
