@@ -14,7 +14,7 @@ model User {
   experience     Int             @default(0)
   reviewLimit    Int             @default(10)
   timezone       String?
-  lightTheme     String          @default("paper") @map("light_theme")
+  lightTheme     String          @default("sumi-e") @map("light_theme")
   darkTheme      String          @default("dark") @map("dark_theme")
   viewMode       String          @default("dark") @map("view_mode")
   password       String?

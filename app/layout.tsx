@@ -12,7 +12,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     viewMode === 'light'
       ? accountLightTheme(session?.user?.lightTheme ?? null)
       : accountDarkTheme(session?.user?.darkTheme ?? null);
-  const markers = themeMarkers(activeTheme === 'paper' ? 'light' : 'dark');
+  const markers = themeMarkers(activeTheme === 'sumi-e' ? 'light' : 'dark');
   return (
     <html lang="en" className={markers.darkClass ? 'dark' : undefined}>
       <body data-mode={markers.dataMode} className="font-mono antialiased">

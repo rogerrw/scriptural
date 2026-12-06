@@ -2,7 +2,7 @@ export const VIEW_MODES = ['light', 'dark'] as const;
 
 export type ViewMode = (typeof VIEW_MODES)[number];
 
-export const LIGHT_THEME_IDS = ['paper'] as const;
+export const LIGHT_THEME_IDS = ['sumi-e'] as const;
 
 export type LightThemeId = (typeof LIGHT_THEME_IDS)[number];
 
@@ -11,7 +11,7 @@ export const DARK_THEME_IDS = ['dark'] as const;
 export type DarkThemeId = (typeof DARK_THEME_IDS)[number];
 
 export const LIGHT_THEME_OPTIONS: readonly { readonly id: LightThemeId; readonly label: string }[] =
-  [{ id: 'paper', label: 'Paper' }];
+  [{ id: 'sumi-e', label: 'Sumi-e' }];
 
 export const DARK_THEME_OPTIONS: readonly { readonly id: DarkThemeId; readonly label: string }[] = [
   { id: 'dark', label: 'Dark' },
@@ -40,7 +40,7 @@ export function accountLightTheme(stored: string | null): LightThemeId {
   if (stored !== null && isLightThemeId(stored)) {
     return stored;
   }
-  return 'paper';
+  return 'sumi-e';
 }
 
 export function accountDarkTheme(stored: string | null): DarkThemeId {
