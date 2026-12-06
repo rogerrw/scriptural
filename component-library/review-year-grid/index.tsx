@@ -24,13 +24,13 @@ function heatStyle(level: number) {
   return { backgroundColor: `var(--heatmap-${level})` };
 }
 
-export function ReviewYearHeatmap() {
+export function ReviewYearHeatmap({ timeZone }: { readonly timeZone: string }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const viewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    loadReviewYear(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    loadReviewYear(timeZone)
       .then((year) => {
         if (!cancelled) {
           setLoad({ status: 'ready', year });
@@ -44,7 +44,7 @@ export function ReviewYearHeatmap() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [timeZone]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
