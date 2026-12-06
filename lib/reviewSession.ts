@@ -1,3 +1,5 @@
+import type { Difficulty } from '@/lib/typing';
+
 export type LatestSession = {
   readonly id: string;
   readonly endedAt: Date | null;
@@ -99,6 +101,7 @@ export type ReviewSessionVerse = {
   readonly startingVerse: number;
   readonly translation: string;
   readonly verseText: string;
+  readonly difficulty: Difficulty;
 };
 
 export type FinishedVerse = {
