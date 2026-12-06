@@ -87,7 +87,7 @@ export function recordReviewSessionAttempts(input: {
 
 export type ReviewSessionRequest =
   | { readonly kind: 'due' }
-  | { readonly kind: 'set'; readonly setName: string }
+  | { readonly kind: 'set'; readonly setId: string }
   | { readonly kind: 'card'; readonly setId: string; readonly startId: number };
 
 export type ReviewSessionVerse = {
@@ -124,7 +124,7 @@ export type LoadedReviewSession =
 
 export type ReviewSessionCandidate = {
   readonly nextReviewAt: Date | null;
-  readonly setNames: readonly string[];
+  readonly setIds: readonly string[];
 };
 
 export type EmptyReviewSession = Extract<
@@ -164,7 +164,7 @@ export function emptyReviewSession(input: {
 
   const scope =
     request.kind === 'set'
-      ? verses.filter((verse) => verse.setNames.includes(request.setName))
+      ? verses.filter((verse) => verse.setIds.includes(request.setId))
       : verses;
   const soonestDue = soonestDueAfter(scope, now, timeZone);
 
@@ -199,9 +199,8 @@ export function parseReviewSessionRequest(params: {
   if (setId !== undefined && setId.length > 0 && Number.isInteger(startId) && startId > 0) {
     return { kind: 'card', setId, startId };
   }
-  const setName = single(params.set);
-  if (setName !== undefined && setName.length > 0) {
-    return { kind: 'set', setName };
+  if (setId !== undefined && setId.length > 0) {
+    return { kind: 'set', setId };
   }
   return { kind: 'due' };
 }

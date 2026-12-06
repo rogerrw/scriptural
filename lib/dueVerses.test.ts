@@ -38,7 +38,7 @@ function dueReviewSession(
   verses: readonly DueVerse[],
   options: {
     readonly reviewLimit?: number;
-    readonly setName?: string;
+    readonly setId?: string;
     readonly finishedVerseIds?: readonly number[];
   } = {},
 ): readonly DueVerse[] {
@@ -289,6 +289,28 @@ test('a finished verse stays out of this review session when grade 0 makes it du
   assert.deepEqual(references(dueReviewSession([finished])), ['John 1:1']);
 });
 
+test('two sets with the same name stay separate when reviewing one id', () => {
+  const firstHope = verse({
+    id: 1,
+    reference: 'John 1:1',
+    translation: 'ESV',
+    nextReviewAt: null,
+    setNames: ['Hope'],
+    setIds: ['hope-1'],
+  });
+  const secondHope = verse({
+    id: 2,
+    reference: 'John 1:2',
+    translation: 'ESV',
+    nextReviewAt: null,
+    setNames: ['Hope'],
+    setIds: ['hope-2'],
+  });
+  assert.deepEqual(labels(dueReviewSession([firstHope, secondHope], { setId: 'hope-1' })), [
+    'John 1:1 ESV',
+  ]);
+});
+
 test("a set review includes only that set's due verses", () => {
   const hopeDue = verse({
     id: 1,
@@ -296,6 +318,7 @@ test("a set review includes only that set's due verses", () => {
     translation: 'ESV',
     nextReviewAt: null,
     setNames: ['Hope'],
+    setIds: ['hope'],
   });
   const hopeLater = verse({
     id: 2,
@@ -303,6 +326,7 @@ test("a set review includes only that set's due verses", () => {
     translation: 'ESV',
     nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
     setNames: ['Hope'],
+    setIds: ['hope'],
   });
   const faithDue = verse({
     id: 3,
@@ -310,8 +334,9 @@ test("a set review includes only that set's due verses", () => {
     translation: 'ESV',
     nextReviewAt: null,
     setNames: ['Faith'],
+    setIds: ['faith'],
   });
-  assert.deepEqual(labels(dueReviewSession([faithDue, hopeLater, hopeDue], { setName: 'Hope' })), [
+  assert.deepEqual(labels(dueReviewSession([faithDue, hopeLater, hopeDue], { setId: 'hope' })), [
     'John 3:16 ESV',
   ]);
 });
@@ -321,6 +346,7 @@ test('a set review session stops at the review limit', () => {
     id: 2,
     reference: 'John 1:2',
     setNames: ['Hope'],
+    setIds: ['hope'],
     reviewCount: 1,
     mastery: 40,
     nextReviewAt: new Date('2026-11-15T00:00:00-08:00'),
@@ -329,12 +355,13 @@ test('a set review session stops at the review limit', () => {
     id: 1,
     reference: 'John 1:1',
     setNames: ['Hope'],
+    setIds: ['hope'],
     reviewCount: 1,
     mastery: 40,
     nextReviewAt: new Date('2026-11-14T00:00:00-08:00'),
   });
   assert.deepEqual(
-    references(dueReviewSession([second, first], { reviewLimit: 1, setName: 'Hope' })),
+    references(dueReviewSession([second, first], { reviewLimit: 1, setId: 'hope' })),
     ['John 1:1'],
   );
 });

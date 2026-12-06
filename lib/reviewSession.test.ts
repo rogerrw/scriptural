@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   chooseReviewSession,
   openReviewSession,
+  parseReviewSessionRequest,
   type StoredReviewSession,
 } from './reviewSession.ts';
 import { selectDueReviewSession, type DueVerse } from './dueVerses.ts';
@@ -63,6 +64,25 @@ test('reload keeps the open session and drops verses already finished', () => {
     reviewSession.map((item) => item.reference),
     ['John 1:2'],
   );
+});
+
+test('a set review URL is keyed by set id', () => {
+  assert.deepEqual(parseReviewSessionRequest({ setId: 'hope-1' }), {
+    kind: 'set',
+    setId: 'hope-1',
+  });
+});
+
+test('the card keyboard URL stays a card review', () => {
+  assert.deepEqual(parseReviewSessionRequest({ setId: 'hope-1', startId: '2' }), {
+    kind: 'card',
+    setId: 'hope-1',
+    startId: 2,
+  });
+});
+
+test('a set name in the query is not a set review', () => {
+  assert.deepEqual(parseReviewSessionRequest({ set: 'Hope' }), { kind: 'due' });
 });
 
 function storedSession(
