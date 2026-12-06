@@ -41,7 +41,7 @@ const SearchPage = () => {
   }, [book, chapterNumber, verseNumber, translation]);
   return (
     <div className="fadein flex flex-col gap-4">
-      <Card className="flex flex-row justify-center gap-4 border-none px-8 py-4">
+      <Card className="flex flex-row flex-wrap justify-center gap-4 border-none px-4 py-4 md:px-8">
         <div className="flex flex-col gap-2">
           <Label className="text-xs">Book</Label>
           <Combobox
