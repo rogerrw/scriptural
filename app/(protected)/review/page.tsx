@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { loadReviewSession } from '@/actions/loadReviewSession';
 import { parseReviewSessionRequest } from '@/lib/reviewSession';
@@ -8,38 +9,44 @@ type SearchParams = { [key: string]: string | string[] | undefined };
 const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
   const reviewSession = await loadReviewSession(parseReviewSessionRequest(await searchParams));
 
+  const pane = (children: ReactNode) => (
+    <div id="review-pane" className="h-full min-h-0 overflow-y-auto">
+      {children}
+    </div>
+  );
+
   if (reviewSession.status === 'no-verses') {
-    return (
+    return pane(
       <div className="fadein flex flex-col items-center gap-4 py-16">
         <p>You have no saved verses.</p>
         <Link href="/search" className="underline">
           Search for a verse
         </Link>
-      </div>
+      </div>,
     );
   }
 
   if (reviewSession.status === 'nothing-due') {
-    return (
+    return pane(
       <div className="fadein flex flex-col items-center gap-4 py-16">
         <p>Nothing is due.</p>
         {reviewSession.soonestDue === null ? null : (
           <p className="font-mono">Next due {reviewSession.soonestDue}</p>
         )}
-      </div>
+      </div>,
     );
   }
 
   const queue = reviewSession.verses.map((verse) => verse.reviewId ?? verse.id).join(',');
 
-  return (
+  return pane(
     <ReviewSession
       key={`${reviewSession.sessionId}:${queue}`}
       sessionId={reviewSession.sessionId}
       startIndex={reviewSession.startIndex}
       verses={reviewSession.verses}
       finished={reviewSession.finished}
-    />
+    />,
   );
 };
 

@@ -147,7 +147,7 @@ const ReviewSession = ({
   }
 
   return (
-    <div className="fadein flex h-full min-h-0 flex-col">
+    <div className="fadein flex min-h-full flex-col">
       <FormError message={error} />
       <VerseTyper
         key={verse.reviewId ?? verse.id}

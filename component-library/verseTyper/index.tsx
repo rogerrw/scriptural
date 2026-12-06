@@ -5,7 +5,6 @@ import { Input } from '../input';
 import { Toggle } from '../toggle';
 import { Card } from '../card';
 import { Progress } from '../progress';
-import { ScrollArea } from '../scroll-area';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
 import { cn } from '@/lib/utils';
 import {
@@ -393,16 +392,19 @@ function TierFiveToken({
 }
 
 function scrollCaretIntoBand(slot: HTMLElement) {
-  const viewport = slot.closest('[data-radix-scroll-area-viewport]');
-  if (!(viewport instanceof HTMLElement) || viewport.scrollHeight <= viewport.clientHeight) {
+  const pane = document.getElementById('review-pane');
+  if (!(pane instanceof HTMLElement) || pane.scrollHeight <= pane.clientHeight) {
     return;
   }
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
   const slotBox = slot.getBoundingClientRect();
-  const parentBox = viewport.getBoundingClientRect();
-  const top = viewport.scrollTop + (slotBox.top - parentBox.top) - viewport.clientHeight * 0.475;
-  viewport.scrollTo({ top, behavior });
+  const parentBox = pane.getBoundingClientRect();
+  const bandTop = parentBox.top + pane.clientHeight * 0.25;
+  const bandBottom = parentBox.top + pane.clientHeight * 0.75;
+  if (slotBox.top >= bandTop && slotBox.bottom <= bandBottom) {
+    return;
+  }
+  const top = pane.scrollTop + (slotBox.top - parentBox.top) - pane.clientHeight * 0.475;
+  pane.scrollTo({ top, behavior: 'auto' });
 }
 
 export function VerseTypedText({
@@ -640,8 +642,8 @@ const VerseTyper = ({
   const punctuationTip = punctuationOn ? 'skip punctuation' : 'Require punctuation';
 
   return (
-    <div className="-mx-8 flex h-full min-h-0 w-[calc(100%+4rem)] flex-col items-center px-4 md:mx-0 md:min-h-[calc(100dvh-11rem)] md:w-full md:px-0">
-      <div className="flex w-full max-w-3xl flex-col md:my-auto md:py-8">
+    <div className="-mx-8 flex min-h-full w-[calc(100%+4rem)] flex-col items-center justify-center px-4 md:mx-0 md:w-full md:px-0">
+      <div className="flex w-full max-w-3xl flex-col">
         <div className="mb-3 flex w-full items-center justify-between gap-2">
           <p
             className="font-mono text-xs tabular-nums text-muted-foreground dark:text-gray-400"
@@ -689,11 +691,11 @@ const VerseTyper = ({
             event.preventDefault();
             resume();
           }}
-          className="relative flex h-72 flex-col overflow-hidden rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300 md:h-96"
+          className="relative flex min-h-48 flex-col rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300"
         >
           <div
             className={cn(
-              'flex min-h-0 flex-1 flex-col px-6 py-6 transition-[filter,opacity] duration-150 ease-out motion-reduce:transition-none md:px-12 md:py-8',
+              'flex min-h-48 flex-col px-6 py-6 transition-[filter,opacity] duration-150 ease-out motion-reduce:transition-none md:px-12 md:py-8',
               hideOverlay
                 ? 'pointer-events-none select-none opacity-50 [filter:blur(12px)]'
                 : '[filter:blur(0px)]',
@@ -702,40 +704,28 @@ const VerseTyper = ({
             <p className={cn(metaClass, 'shrink-0 text-center')}>
               {reference} {translation}
             </p>
-            <ScrollArea
-              type="scroll"
-              className={cn(
-                'mt-6 min-h-0 flex-1 md:mt-8',
-                '[&_[data-radix-scroll-area-viewport]>div]:!block [&_[data-radix-scroll-area-viewport]>div]:!w-full',
-                '[&_[data-orientation=vertical]]:duration-200',
-                '[&_[data-orientation=vertical][data-state=visible]]:animate-in [&_[data-orientation=vertical][data-state=visible]]:fade-in',
-                '[&_[data-orientation=vertical][data-state=hidden]]:animate-out [&_[data-orientation=vertical][data-state=hidden]]:fade-out',
-                'motion-reduce:[&_[data-orientation=vertical]]:animate-none',
-              )}
+            <div
+              ref={passageRef}
+              className="relative mt-6 w-full font-mono text-2xl leading-relaxed md:mt-8 md:text-3xl"
             >
-              <div
-                ref={passageRef}
-                className="relative w-full font-mono text-2xl leading-relaxed md:text-3xl"
-              >
-                <Passage
-                  verseText={verseText}
-                  typed={attempt.typed}
-                  difficulty={difficulty}
-                  revealed={revealed}
-                  rejectedWord={attempt.status === 'typing' ? attempt.rejectedWord : null}
-                  focused={focused}
-                  slots={slots}
-                />
-                <span
-                  ref={caretRef}
-                  className={cn(
-                    'pointer-events-none absolute w-0.5 bg-primary transition-[left,top] duration-75 ease-out motion-reduce:transition-none',
-                    caretIdle && focused && 'animate-caret-blink',
-                  )}
-                  style={{ height: '1.15em', visibility: 'hidden' }}
-                />
-              </div>
-            </ScrollArea>
+              <Passage
+                verseText={verseText}
+                typed={attempt.typed}
+                difficulty={difficulty}
+                revealed={revealed}
+                rejectedWord={attempt.status === 'typing' ? attempt.rejectedWord : null}
+                focused={focused}
+                slots={slots}
+              />
+              <span
+                ref={caretRef}
+                className={cn(
+                  'pointer-events-none absolute w-0.5 bg-primary transition-[left,top] duration-75 ease-out motion-reduce:transition-none',
+                  caretIdle && focused && 'animate-caret-blink',
+                )}
+                style={{ height: '1.15em', visibility: 'hidden' }}
+              />
+            </div>
           </div>
           <button
             type="button"
