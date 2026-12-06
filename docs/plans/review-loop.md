@@ -11,7 +11,7 @@ Execution starts only on an explicit go. `feat/verse-typer` (PR 65) is a prototy
 - Drop PR 65's in-attempt Restart. The only redo is post-grade practice on the results card.
 - Drop idle-time exclusion. Grade elapsed time stays the last keystroke timestamp. The clock is wall time from attempt start and is display only.
 - The passage lives in a card that grows with the text. The review pane scrolls. The passage does not get its own `ScrollArea`.
-- Punctuation is `User.punctuationRequired`, default true. The typer asterisk and Preferences → Review both write that column and save on change.
+- Punctuation is `User.punctuationRequired`, default true. The typer asterisk and the Preferences Review section both write that column and save on change.
 - Always show `words hidden:` plus the honest skip rate. No Show difficulty toggle. No account setting for hiding the readout.
 
 | Tier | Stride | Hidden words      | Readout              |
@@ -128,7 +128,7 @@ A short verse sits in a centered card. Blur the input. The card blurs and shows 
 
 ### One change
 
-`punctuationRequired` true means the person types every punctuation character. That is the default. False means the typer fills punctuation. The typer asterisk is pressed when punctuation is skipped. Tooltip copy stays `skip punctuation` / `Require punctuation`. Preferences → Review has a labeled control that writes the same column. Both save on press. The Verses per daily review Save button does not write punctuation.
+`punctuationRequired` true means the person types every punctuation character. That is the default. False means the typer fills punctuation. The typer asterisk is pressed when punctuation is skipped. Tooltip copy stays `skip punctuation` when skipping and `Require punctuation` when requiring. The Preferences Review section has a labeled control that writes the same column. Both save on press. The Verses per daily review Save button does not write punctuation.
 
 Flipping to skip during an attempt fills from the current position. Flipping to require leaves filled characters in place. Apostrophes and hyphens are punctuation.
 
