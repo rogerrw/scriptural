@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isTimeZone, timeZoneLabel, timeZoneOptions } from './reviewSettings.ts';
+import {
+  isTimeZone,
+  punctuationRequired,
+  punctuationWrite,
+  timeZoneLabel,
+  timeZoneOptions,
+} from './reviewSettings.ts';
 
 test('timezone options are one representative city per offset', () => {
   const zones = timeZoneOptions(null);
@@ -32,4 +38,28 @@ test('a timezone label names the city and its offset', () => {
     timeZoneLabel('America/Los_Angeles', new Date('2026-01-15T12:00:00Z')),
     'Los Angeles (GMT-8)',
   );
+});
+
+test('punctuation required treats null and garbage as true', () => {
+  assert.equal(punctuationRequired(null), true);
+  assert.equal(punctuationRequired(undefined), true);
+  assert.equal(punctuationRequired('false'), true);
+  assert.equal(punctuationRequired(0), true);
+  assert.equal(punctuationRequired(true), true);
+  assert.equal(punctuationRequired(false), false);
+});
+
+test('punctuation write rejects unsigned and invalid values', () => {
+  assert.deepEqual(punctuationWrite(undefined, true), { error: 'Unauthorized' });
+  assert.deepEqual(punctuationWrite('user-1', 'true'), {
+    error: 'Choose whether punctuation is required.',
+  });
+  assert.deepEqual(punctuationWrite('user-1', true), {
+    userId: 'user-1',
+    punctuationRequired: true,
+  });
+  assert.deepEqual(punctuationWrite('user-1', false), {
+    userId: 'user-1',
+    punctuationRequired: false,
+  });
 });

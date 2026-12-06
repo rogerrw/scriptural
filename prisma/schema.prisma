@@ -16,8 +16,9 @@ model User {
   timezone       String?
   lightTheme     String          @default("sumi-e") @map("light_theme")
   darkTheme      String          @default("dark") @map("dark_theme")
-  viewMode       String          @default("dark") @map("view_mode")
-  password       String?
+  viewMode            String          @default("dark") @map("view_mode")
+  punctuationRequired Boolean         @default(true) @map("punctuation_required")
+  password            String?
   emailVerified  DateTime?       @map("email_verified")
   image          String?
   created_at     DateTime        @default(now())

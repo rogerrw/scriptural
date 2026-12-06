@@ -7,6 +7,7 @@ import {
   passageTokens,
   replayKeystrokes,
   startAttempt,
+  wordsHiddenLabel,
   type Attempt,
   type Keystroke,
 } from './typing.ts';
@@ -172,6 +173,15 @@ test('punctuation on leaves the marks for the person to type', () => {
   assert.equal(attempt.typed, 'Amen');
   const finished = fillPendingPunctuation(attempt, 5);
   assert.equal(finished.typed, 'Amen.');
+});
+
+test('words hidden labels match the honest skip scale', () => {
+  assert.equal(wordsHiddenLabel(0), 'words hidden: None');
+  assert.equal(wordsHiddenLabel(1), 'words hidden: 20%');
+  assert.equal(wordsHiddenLabel(2), 'words hidden: 25%');
+  assert.equal(wordsHiddenLabel(3), 'words hidden: 33%');
+  assert.equal(wordsHiddenLabel(4), 'words hidden: 50%');
+  assert.equal(wordsHiddenLabel(5), 'words hidden: 100%');
 });
 
 test('passage tokens hide every stride word and shift with the offset', () => {
