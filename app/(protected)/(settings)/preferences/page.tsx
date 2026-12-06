@@ -1,4 +1,5 @@
 import { auth } from '@/auth';
+import { punctuationRequired } from '@/lib/reviewSettings';
 import { accountDarkTheme, accountLightTheme } from '@/lib/theme';
 import prisma from '@/prisma';
 import AppearanceSection from './AppearanceSection';
@@ -13,7 +14,7 @@ const PreferencesPage = async () => {
 
   const account = await prisma.user.findUnique({
     where: { id: userId },
-    select: { reviewLimit: true, lightTheme: true, darkTheme: true },
+    select: { reviewLimit: true, lightTheme: true, darkTheme: true, punctuationRequired: true },
   });
   if (!account) {
     throw new Error('Account settings rendered without an account');
@@ -22,7 +23,10 @@ const PreferencesPage = async () => {
   return (
     <div className="fadein flex w-full flex-col gap-4">
       <h1 className="text-2xl font-bold">Review settings</h1>
-      <ReviewSection reviewLimit={account.reviewLimit} />
+      <ReviewSection
+        reviewLimit={account.reviewLimit}
+        punctuationRequired={punctuationRequired(account.punctuationRequired)}
+      />
       <hr />
       <AppearanceSection
         lightTheme={accountLightTheme(account.lightTheme)}

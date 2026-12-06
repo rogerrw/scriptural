@@ -7,6 +7,7 @@ import { Card } from '../card';
 import { Progress } from '../progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
 import { cn } from '@/lib/utils';
+import { updatePunctuationRequired } from '@/actions/punctuation';
 import {
   applyKeystroke,
   charMatches,
@@ -28,6 +29,7 @@ type VerseTyperProps = {
   queuePosition: number;
   queueTotal: number;
   difficulty: Difficulty;
+  punctuationRequired: boolean;
   onComplete?: (attempt: FinishedAttempt) => void;
 };
 
@@ -451,13 +453,19 @@ const VerseTyper = ({
   queuePosition,
   queueTotal,
   difficulty,
+  punctuationRequired,
   onComplete,
 }: VerseTyperProps) => {
   const [attempt, setAttempt] = useState<Attempt>(() => startAttempt(verseText));
   const [focused, setFocused] = useState(true);
   const [inView, setInView] = useState(true);
   const [overflows, setOverflows] = useState(false);
-  const [punctuationOn, setPunctuationOn] = useState(true);
+  const [punctuationOn, setPunctuationOn] = useState(punctuationRequired);
+  const [seenRequired, setSeenRequired] = useState(punctuationRequired);
+  if (punctuationRequired !== seenRequired) {
+    setSeenRequired(punctuationRequired);
+    setPunctuationOn(punctuationRequired);
+  }
   const [revealed, setRevealed] = useState(false);
   const [caretIdle, setCaretIdle] = useState(false);
   const [timerStart] = useState(() => Date.now());
@@ -620,6 +628,7 @@ const VerseTyper = ({
 
   function changePunctuation(next: boolean) {
     setPunctuationOn(next);
+    void updatePunctuationRequired({ punctuationRequired: next });
     if (next) {
       return;
     }

@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { loadReviewSession } from '@/actions/loadReviewSession';
 import { parseReviewSessionRequest } from '@/lib/reviewSession';
+import { punctuationRequired } from '@/lib/reviewSettings';
+import { auth } from '@/auth';
+import prisma from '@/prisma';
 import ReviewSession from './ReviewSession';
 
 type SearchParams = { [key: string]: string | string[] | undefined };
@@ -38,6 +41,14 @@ const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams
   }
 
   const queue = reviewSession.verses.map((verse) => verse.reviewId ?? verse.id).join(',');
+  const session = await auth();
+  const userId = session?.user?.id;
+  const account = userId
+    ? await prisma.user.findUnique({
+        where: { id: userId },
+        select: { punctuationRequired: true },
+      })
+    : null;
 
   return pane(
     <ReviewSession
@@ -46,6 +57,7 @@ const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams
       startIndex={reviewSession.startIndex}
       verses={reviewSession.verses}
       finished={reviewSession.finished}
+      punctuationRequired={punctuationRequired(account?.punctuationRequired ?? null)}
     />,
   );
 };

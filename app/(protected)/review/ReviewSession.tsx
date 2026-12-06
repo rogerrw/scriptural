@@ -20,6 +20,7 @@ type ReviewSessionProps = {
   startIndex: number;
   verses: readonly ReviewSessionVerse[];
   finished: readonly FinishedVerse[];
+  punctuationRequired: boolean;
 };
 
 function mean(values: readonly number[]): number {
@@ -38,6 +39,7 @@ const ReviewSession = ({
   startIndex,
   verses,
   finished: opening,
+  punctuationRequired,
 }: ReviewSessionProps) => {
   const queue = queueKey(verses);
   const [seenQueue, setSeenQueue] = useState(queue);
@@ -157,6 +159,7 @@ const ReviewSession = ({
         queuePosition={position + 1}
         queueTotal={verses.length}
         difficulty={verse.difficulty}
+        punctuationRequired={punctuationRequired}
         onComplete={(attempt: FinishedAttempt) => {
           void recordAttempt({
             attemptId: crypto.randomUUID(),
