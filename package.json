@@ -11,7 +11,7 @@
     "db:start": "docker compose up",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "seed": "node ./app/api/mongodb/seed_mongodb.js",
+    "seed": "node ./app/api/fetch_verse/seed_mongodb.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
