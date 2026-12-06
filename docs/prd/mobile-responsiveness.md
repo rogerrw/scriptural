@@ -8,14 +8,14 @@ This document is a reference for the intended behavior of **Scriptural** on a ph
 
 The outer inset is set four more times below the shell, so the left edge lands in a different place on each surface.
 
-| Surface | Wrapper | Small screen inset |
-| --- | --- | --- |
-| Header | `app/header/index.tsx`, `mx-4 p-4 md:mx-8 md:p-8` | 32px |
-| Home | `app/page.tsx`, `mx-8` | 32px |
-| Protected pages | `app/(protected)/layout.tsx`, `mx-8` | 32px |
-| Public pages | `app/(public)/layout.tsx`, `fadein` only | 0px |
-| Auth pages | no wrapper of their own | 0px |
-| Footer | `app/footer.tsx`, `mx-8 px-8` | 64px |
+| Surface         | Wrapper                                           | Small screen inset |
+| --------------- | ------------------------------------------------- | ------------------ |
+| Header          | `app/header/index.tsx`, `mx-4 p-4 md:mx-8 md:p-8` | 32px               |
+| Home            | `app/page.tsx`, `mx-8`                            | 32px               |
+| Protected pages | `app/(protected)/layout.tsx`, `mx-8`              | 32px               |
+| Public pages    | `app/(public)/layout.tsx`, `fadein` only          | 0px                |
+| Auth pages      | no wrapper of their own                           | 0px                |
+| Footer          | `app/footer.tsx`, `mx-8 px-8`                     | 64px               |
 
 Tailwind uses its default breakpoints. `sm` is 640px, `md` is 768px, `lg` is 1024px, and `xl` is 1280px. `tailwind.config.ts` does not change them. Almost every responsive utility in the app is an `md` utility. No file uses `sm`, `lg`, or `xl` for layout.
 

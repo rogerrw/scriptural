@@ -18,6 +18,7 @@ A hidden `Input` takes the keys. It carries `autoFocus` and `absolute h-0 w-0 op
 The review screen has no toggles.
 
 ## Projects
+
 Six slices. Each one ships alone.
 
 1. **Card and focus overlay.** The typer moves into a card, the card centers, and an idle typer blurs behind a resume control. No dependency on Recall.
@@ -28,6 +29,7 @@ Six slices. Each one ships alone.
 6. **Word hiding.** The tier of the attempt hides words on a stride. This slice depends on slice 5 for the tier, and it is the slice that changes Recall. It replaces Recall's binary hide and reuses Recall's masked rendering and **Reveal**.
 
 ## Requirements
+
 ### Card and focus overlay
 
 **R1.** The typer renders inside a `Card`. The card has no border and no outline. It takes no focus ring when the input takes focus. The background is solid and one step lighter than the page. It is the value the verse card uses when highlighted, `bg-gray-900` in dark, and the matching lighter step in light. The background does not change on hover.
@@ -85,14 +87,14 @@ Six slices. Each one ships alone.
 
 **R23.** The tier of the attempt sets a stride. Tier 0 hides nothing. Tiers 1 through 5 use `stride = 6 - tier`.
 
-| Tier | Stride | Hidden |
-| --- | --- | --- |
-| 0 | None | Nothing |
-| 1 | 5 | Every 5th word |
-| 2 | 4 | Every 4th word |
-| 3 | 3 | Every 3rd word |
-| 4 | 2 | Every 2nd word |
-| 5 | 1 | Every word |
+| Tier | Stride | Hidden         |
+| ---- | ------ | -------------- |
+| 0    | None   | Nothing        |
+| 1    | 5      | Every 5th word |
+| 2    | 4      | Every 4th word |
+| 3    | 3      | Every 3rd word |
+| 4    | 2      | Every 2nd word |
+| 5    | 1      | Every word     |
 
 **R24.** Words are numbered from 1 in passage order. A word is a run of non-space characters, the same split `VerseTypedText` already makes. Word `i` is hidden when a stride is set and `i mod stride` is 0. Tier 1 hides words 5, 10, and 15. Tier 5 has a stride of 1, so every word is hidden.
 

@@ -8,12 +8,12 @@ This spec defines the mobile and tablet visual and interaction design for Script
 
 Tailwind default breakpoints drive all layout changes.
 
-| Step | Viewport width | Target layout |
-| --- | --- | --- |
-| Base | `320px` to `639px` | Single column phone layout |
-| `sm` | `640px` to `767px` | Wide phone layout with wider margins |
-| `md` | `768px` to `1023px` | Tablet layout resembling desktop |
-| `lg` and `xl` | `1024px` and up | Unchanged desktop layout |
+| Step          | Viewport width      | Target layout                        |
+| ------------- | ------------------- | ------------------------------------ |
+| Base          | `320px` to `639px`  | Single column phone layout           |
+| `sm`          | `640px` to `767px`  | Wide phone layout with wider margins |
+| `md`          | `768px` to `1023px` | Tablet layout resembling desktop     |
+| `lg` and `xl` | `1024px` and up     | Unchanged desktop layout             |
 
 The minimum supported viewport width is `320px`. No screen may produce unintended horizontal page scroll at `320px` or wider.
 
@@ -23,23 +23,23 @@ At `lg` and `xl`, every surface must match the current desktop layout. Container
 
 All responsive spacing uses Tailwind spacing tokens already present in the codebase.
 
-| Token | Pixels | Use |
-| --- | --- | --- |
-| `0` | `0px` | Reset redundant inner margins on small viewports |
-| `1` | `4px` | Tight vertical spacing inside stacked nav lists and labels |
-| `2` | `8px` | Action button gaps, stacked dialog button gaps, compact word spacing |
-| `3` | `12px` | Wrapped footer row gaps, wrapped metadata gaps, drawer item padding |
-| `4` | `16px` | Base viewport margin, phone card padding, dialog phone margin, form field gaps |
-| `6` | `24px` | `sm` viewport margin, `sm` and up card padding, phone section gaps |
-| `8` | `32px` | `md` and up shell margin and padding, desktop section gaps, footer link gaps |
-| `10` | `40px` | Minimum touch control height (`h-10`, `size-10`), desktop static section gaps |
-| `12` | `48px` | `lg` verse set detail horizontal padding, desktop logo height |
-| `16` | `64px` | Minimum number input width in tablet horizontal rows, empty state vertical padding |
-| `20` | `80px` | Header minimum height (`min-h-20`) |
-| `32` | `128px` | Tablet select trigger width |
-| `48` | `192px` | `md` sidebar width for Account and Verse Sets |
-| `72` | `288px` | Mobile drawer panel width (`w-72`) |
-| `80` | `320px` | `lg` verse sets sidebar width (`lg:w-80`) |
+| Token | Pixels  | Use                                                                                |
+| ----- | ------- | ---------------------------------------------------------------------------------- |
+| `0`   | `0px`   | Reset redundant inner margins on small viewports                                   |
+| `1`   | `4px`   | Tight vertical spacing inside stacked nav lists and labels                         |
+| `2`   | `8px`   | Action button gaps, stacked dialog button gaps, compact word spacing               |
+| `3`   | `12px`  | Wrapped footer row gaps, wrapped metadata gaps, drawer item padding                |
+| `4`   | `16px`  | Base viewport margin, phone card padding, dialog phone margin, form field gaps     |
+| `6`   | `24px`  | `sm` viewport margin, `sm` and up card padding, phone section gaps                 |
+| `8`   | `32px`  | `md` and up shell margin and padding, desktop section gaps, footer link gaps       |
+| `10`  | `40px`  | Minimum touch control height (`h-10`, `size-10`), desktop static section gaps      |
+| `12`  | `48px`  | `lg` verse set detail horizontal padding, desktop logo height                      |
+| `16`  | `64px`  | Minimum number input width in tablet horizontal rows, empty state vertical padding |
+| `20`  | `80px`  | Header minimum height (`min-h-20`)                                                 |
+| `32`  | `128px` | Tablet select trigger width                                                        |
+| `48`  | `192px` | `md` sidebar width for Account and Verse Sets                                      |
+| `72`  | `288px` | Mobile drawer panel width (`w-72`)                                                 |
+| `80`  | `320px` | `lg` verse sets sidebar width (`lg:w-80`)                                          |
 
 ### Shell and horizontal margins
 
@@ -49,12 +49,12 @@ The root container `#app-container` keeps `mx-auto flex min-h-full max-w-screen-
 
 The main content shell `#app-body-container` owns the shared horizontal screen margin across all routes.
 
-| Step | `#app-body-container` horizontal spacing | Total inset per side |
-| --- | --- | --- |
-| Base | `mx-0 px-4` | `16px` |
-| `sm` | `sm:px-6` | `24px` |
-| `md` | `md:mx-8 md:px-8` | `64px` |
-| `lg` and `xl` | `md:mx-8 md:px-8` | `64px` |
+| Step          | `#app-body-container` horizontal spacing | Total inset per side |
+| ------------- | ---------------------------------------- | -------------------- |
+| Base          | `mx-0 px-4`                              | `16px`               |
+| `sm`          | `sm:px-6`                                | `24px`               |
+| `md`          | `md:mx-8 md:px-8`                        | `64px`               |
+| `lg` and `xl` | `md:mx-8 md:px-8`                        | `64px`               |
 
 `#app-body-container` adds `min-w-0` so wide children cannot widen the flex column past the viewport. It must not set `w-full` alongside `md:mx-8`, which would cause horizontal overflow.
 
@@ -186,12 +186,12 @@ This section covers `/review`, `ReviewSession`, `VerseTyper`, and `VerseTypedTex
 3. `VerseTyper` drops `mx-32` at every width and uses `relative mx-0 flex-grow justify-center`. The shell inset is the only horizontal inset. Making the container `relative` anchors the hidden input (`pointer-events-none absolute left-0 top-0 h-0 w-0 opacity-0`) so tapping the verse does not cause abrupt scroll jumps when the soft keyboard opens.
 4. `VerseTypedText` (`#verse-display`) scales typography, gaps, and space widths by breakpoint.
 
-| Step | Text size | Word and line gaps | Space width |
-| --- | --- | --- | --- |
-| Base | `text-xl` | `gap-x-2 gap-y-4` | `w-2` |
-| `sm` | `sm:text-2xl` | `sm:gap-x-2 sm:gap-y-6` | `sm:w-3` |
-| `md` | `md:text-3xl` | `md:gap-x-3 md:gap-y-6` | `md:w-4` |
-| `lg` and `xl` | `lg:text-4xl` | `lg:gap-x-3 lg:gap-y-8` | `lg:w-4` |
+| Step          | Text size     | Word and line gaps      | Space width |
+| ------------- | ------------- | ----------------------- | ----------- |
+| Base          | `text-xl`     | `gap-x-2 gap-y-4`       | `w-2`       |
+| `sm`          | `sm:text-2xl` | `sm:gap-x-2 sm:gap-y-6` | `sm:w-3`    |
+| `md`          | `md:text-3xl` | `md:gap-x-3 md:gap-y-6` | `md:w-4`    |
+| `lg` and `xl` | `lg:text-4xl` | `lg:gap-x-3 lg:gap-y-8` | `lg:w-4`    |
 
 5. Each word flex group keeps `max-w-full flex-wrap` as a safety guard so an unusually long unbroken token cannot exceed the container width.
 
@@ -239,7 +239,7 @@ This section covers `/verse_sets`, `/verse_sets/[id]`, `VerseSetsLayout`, `Verse
 
 1. Below `md` (both base and `sm`), the set list is not on the page. The detail pane is the page (`w-full min-w-0`). A control labeled `Verse sets` opens a left drawer that reuses the navigation drawer panel (`w-72 max-w-[80vw]`, scrim, scroll lock, internal scroll). `VerseSetList` fills that panel. Choosing a set closes the drawer and shows that set. `AddVerseDialog` stays an inset dialog.
 2. At `md`, the layout switches to side-by-side columns (`md:flex-row md:items-start md:gap-6`). The sidebar is `md:w-48 md:max-w-48 md:shrink-0` (`192px`), leaving `424px` for the detail pane at `768px`. The list drawer is not used at `md` and up.
-4. Each button in `VerseSetList` handles long set names without expanding the column (`whitespace-normal break-words text-left` or `truncate` inside `min-w-0`).
+3. Each button in `VerseSetList` handles long set names without expanding the column (`whitespace-normal break-words text-left` or `truncate` inside `min-w-0`).
 
 #### Detail panes (`AllVersesContent` and `VerseSetContent`)
 
