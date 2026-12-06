@@ -45,7 +45,7 @@ input[type='number']::-webkit-outer-spin-button {
     --destructive-foreground: 38 30% 96%;
     --border: 35 16% 82%;
     --input: 35 16% 78%;
-    --ring: 11 70% 34%;
+    --ring: 11 70% 39%;
     --chart-1: 22 65% 46%;
     --chart-2: 152 38% 36%;
     --chart-3: 208 36% 38%;
@@ -99,5 +99,17 @@ input[type='number']::-webkit-outer-spin-button {
   body,
   :root {
     @apply bg-background text-foreground;
+  }
+
+  html:not(.dark) input::selection,
+  html:not(.dark) textarea::selection {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+
+  html:not(.dark) input:focus,
+  html:not(.dark) textarea:focus {
+    border-color: hsl(var(--primary));
+    --tw-ring-color: hsl(var(--primary));
   }
 }
