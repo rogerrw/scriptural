@@ -38,21 +38,26 @@ export const {
 
       return session;
     },
-    async jwt({ token }) {
+    async jwt({ token, user }) {
+      if (user) {
+        token.viewMode = typeof user.viewMode === 'string' ? user.viewMode : null;
+        token.lightTheme = typeof user.lightTheme === 'string' ? user.lightTheme : null;
+        token.darkTheme = typeof user.darkTheme === 'string' ? user.darkTheme : null;
+      }
+
       if (!token.sub) {
-        // user is logged out
         return token;
       }
-      const user = await getUserById(token.sub);
+      const stored = await getUserById(token.sub);
 
-      if (!user) {
+      if (!stored) {
         return token;
       }
 
-      token.role = user.role;
-      token.viewMode = user.viewMode;
-      token.lightTheme = user.lightTheme;
-      token.darkTheme = user.darkTheme;
+      token.role = stored.role;
+      token.viewMode = stored.viewMode;
+      token.lightTheme = stored.lightTheme;
+      token.darkTheme = stored.darkTheme;
       return token;
     },
   },

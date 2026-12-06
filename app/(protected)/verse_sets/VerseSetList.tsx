@@ -1,12 +1,12 @@
 'use client';
-import React from 'react';
 import { Button } from '@/component-library/button';
 import { ScrollArea } from '@/component-library/scroll-area';
 import { Separator } from '@/component-library/separator';
 import { VerseSet } from '@prisma/client';
 import { usePathname, useRouter } from 'next/navigation';
 
-const itemClass = 'my-1 w-full justify-start text-left text-foreground hover:bg-accent';
+const itemClass =
+  'my-1 h-auto w-full justify-start whitespace-normal break-words text-left text-foreground hover:bg-accent';
 const selectedClass = 'bg-accent text-accent-foreground';
 
 const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
@@ -15,7 +15,7 @@ const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
   const allSelected = pathname === '/verse_sets';
 
   return (
-    <ScrollArea className="h-full w-full rounded-b-lg bg-card p-2">
+    <ScrollArea className="min-h-0 w-full flex-1 rounded-b-lg bg-card p-2">
       <Button
         className={`${itemClass} ${allSelected ? selectedClass : ''}`}
         variant="ghost"

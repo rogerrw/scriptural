@@ -25,6 +25,16 @@ export default {
             where: {
               email,
             },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              password: true,
+              role: true,
+              viewMode: true,
+              lightTheme: true,
+              darkTheme: true,
+            },
           });
 
           if (!user || !user.password) {

@@ -7,7 +7,7 @@ const Header = async () => {
   const session = await auth();
 
   return (
-    <header className="fadein relative mx-4 flex min-h-20 items-center p-4 md:mx-8 md:p-8">
+    <header className="fadein relative mx-4 flex min-h-20 shrink-0 items-center p-4 md:mx-8 md:p-8">
       {session ? <MobileHeaderMenu /> : <div className="size-10 md:hidden" />}
       {session ? <DesktopDailyReview /> : null}
       <Link
