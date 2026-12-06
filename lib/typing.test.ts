@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyKeystroke,
+  fillPendingPunctuation,
   gradeAttempt,
+  passageTokens,
   replayKeystrokes,
   startAttempt,
   type Attempt,
@@ -78,4 +80,124 @@ test('twice the target time zeroes only the speed portion', () => {
   const score = gradeAttempt(finished, { meanCpm: 250, bestGrade: null });
   assert.equal(score.errorCount, 0);
   assert.equal(score.grade, 60);
+});
+
+test('a space inside a word is rejected and marks that word', () => {
+  const attempt = applyKeystroke(startAttempt('In the beginning'), {
+    kind: 'insert',
+    char: ' ',
+    t: 10,
+  });
+  assert.equal(attempt.typed, '');
+  assert.equal(attempt.errorCount, 0);
+  assert.deepEqual(attempt.keystrokes, []);
+  assert.deepEqual(attempt.rejectedWord, { start: 0, end: 2 });
+});
+
+test('a space at a word boundary is accepted', () => {
+  let attempt: Attempt = startAttempt('In the');
+  for (const char of 'In') {
+    attempt = applyKeystroke(attempt, { kind: 'insert', char, t: 10 });
+  }
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: ' ', t: 20 });
+  assert.equal(attempt.typed, 'In ');
+  assert.equal(attempt.rejectedWord, null);
+  assert.equal(attempt.keystrokes.length, 3);
+});
+
+test('a second space is rejected', () => {
+  let attempt: Attempt = startAttempt('In the');
+  for (const char of 'In ') {
+    attempt = applyKeystroke(attempt, { kind: 'insert', char, t: 10 });
+  }
+  const after = applyKeystroke(attempt, { kind: 'insert', char: ' ', t: 30 });
+  assert.equal(after.typed, 'In ');
+  assert.equal(after.keystrokes.length, attempt.keystrokes.length);
+  assert.deepEqual(after.rejectedWord, { start: 3, end: 6 });
+});
+
+test('a delete after a rejected space clears the mark and stays out of the log', () => {
+  let attempt: Attempt = startAttempt('In the');
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'I', t: 0 });
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: ' ', t: 10 });
+  assert.ok(attempt.rejectedWord);
+  attempt = applyKeystroke(attempt, { kind: 'delete', t: 20 });
+  assert.equal(attempt.typed, '');
+  assert.equal(attempt.rejectedWord, null);
+  assert.deepEqual(
+    attempt.keystrokes.map((keystroke) => keystroke.kind),
+    ['insert', 'delete'],
+  );
+  const replayed = replayKeystrokes('In the', attempt.keystrokes);
+  assert.equal(replayed, null);
+});
+
+test('punctuation off fills a trailing period and an apostrophe', () => {
+  const options = { fillPunctuation: true };
+  let attempt: Attempt = startAttempt("don't stop.");
+  for (const char of 'dont stop') {
+    attempt = applyKeystroke(attempt, { kind: 'insert', char, t: 40 }, options);
+  }
+  assert.equal(attempt.status, 'finished');
+  if (attempt.status === 'finished') {
+    assert.equal(attempt.typed, "don't stop.");
+    assert.equal(attempt.elapsedMs, 40);
+  }
+  const logged = attempt.keystrokes
+    .filter((keystroke) => keystroke.kind === 'insert')
+    .map((keystroke) => (keystroke.kind === 'insert' ? keystroke.char : ''))
+    .join('');
+  assert.equal(logged, "don't stop.");
+});
+
+test('leading punctuation is filled with the first real insert', () => {
+  const attempt = applyKeystroke(
+    startAttempt('(Hello)'),
+    { kind: 'insert', char: 'H', t: 15 },
+    { fillPunctuation: true },
+  );
+  assert.equal(attempt.typed, '(H');
+  assert.deepEqual(
+    attempt.keystrokes.map((keystroke) => (keystroke.kind === 'insert' ? keystroke.char : '')),
+    ['(', 'H'],
+  );
+});
+
+test('punctuation on leaves the marks for the person to type', () => {
+  let attempt: Attempt = startAttempt('Amen.');
+  for (const char of 'Amen') {
+    attempt = applyKeystroke(attempt, { kind: 'insert', char, t: 5 });
+  }
+  assert.equal(attempt.status, 'typing');
+  assert.equal(attempt.typed, 'Amen');
+  const finished = fillPendingPunctuation(attempt, 5);
+  assert.equal(finished.typed, 'Amen.');
+});
+
+test('passage tokens hide every stride word and shift with the offset', () => {
+  const verse = 'one two three four five six';
+  assert.deepEqual(
+    passageTokens(verse, 0)
+      .filter((token) => token.kind === 'word')
+      .map((token) => token.hidden),
+    [false, false, false, false, false, false],
+  );
+  assert.deepEqual(
+    passageTokens(verse, 1)
+      .filter((token) => token.kind === 'word')
+      .map((token) => token.hidden),
+    [false, false, false, false, true, false],
+  );
+  assert.deepEqual(
+    passageTokens(verse, 5)
+      .filter((token) => token.kind === 'word')
+      .map((token) => token.hidden),
+    [true, true, true, true, true, true],
+  );
+  assert.deepEqual(
+    passageTokens(verse, 1, 1)
+      .filter((token) => token.kind === 'word')
+      .map((token) => token.hidden),
+    [false, false, false, true, false, false],
+  );
 });

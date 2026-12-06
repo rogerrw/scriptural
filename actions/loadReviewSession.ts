@@ -19,7 +19,7 @@ import {
   type ReviewSessionVerse,
   type StoredReviewSession,
 } from '@/lib/reviewSession';
-import { toWpm } from '@/lib/typing';
+import { toWpm, type Difficulty } from '@/lib/typing';
 
 const PASSAGE = {
   id: true,
@@ -110,7 +110,18 @@ function finishedVerses(row: OpenSessionRow): FinishedVerse[] {
   }));
 }
 
-function reviewSessionVerse(passage: Passage, reviewId: number | null): ReviewSessionVerse {
+function plannedDifficulty(value: number): Difficulty {
+  if (value === 0 || value === 1 || value === 2 || value === 3 || value === 4 || value === 5) {
+    return value;
+  }
+  return 0;
+}
+
+function reviewSessionVerse(
+  passage: Passage,
+  reviewId: number | null,
+  difficulty: Difficulty,
+): ReviewSessionVerse {
   return {
     id: passage.id,
     reviewId,
@@ -120,6 +131,7 @@ function reviewSessionVerse(passage: Passage, reviewId: number | null): ReviewSe
     startingVerse: passage.startingVerse,
     translation: passage.translation,
     verseText: passage.verseText,
+    difficulty,
   };
 }
 
@@ -164,7 +176,9 @@ export async function loadReviewSession(
         status: 'ready',
         sessionId: openPlanned.id,
         startIndex: startIndex === -1 ? planned.length : startIndex,
-        verses: planned.map((review) => reviewSessionVerse(review.userVerse, review.id)),
+        verses: planned.map((review) =>
+          reviewSessionVerse(review.userVerse, review.id, plannedDifficulty(review.difficulty)),
+        ),
         finished: finishedVerses(openPlanned),
       };
     }
@@ -251,7 +265,7 @@ async function dueVerses(input: {
     return { empty: emptyReviewSession({ verses, request, now, timeZone }) };
   }
 
-  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null)) };
+  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)) };
 }
 
 async function generateDailyReview(input: {
@@ -309,7 +323,7 @@ async function generateDailyReview(input: {
       id: true,
       userVerseReviews: {
         orderBy: { id: 'asc' },
-        select: { id: true, userVerseId: true },
+        select: { id: true, userVerseId: true, difficulty: true },
       },
     },
   });
@@ -323,7 +337,7 @@ async function generateDailyReview(input: {
       if (!row) {
         throw new Error('Planned verse is missing.');
       }
-      return reviewSessionVerse(row, review.id);
+      return reviewSessionVerse(row, review.id, plannedDifficulty(review.difficulty));
     }),
     finished: [],
   };
@@ -365,5 +379,5 @@ async function cardVerses(input: {
     return { empty: { status: 'no-verses' } };
   }
 
-  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null)) };
+  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)) };
 }

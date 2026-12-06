@@ -2,12 +2,29 @@ export type Difficulty = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type Keystroke = { kind: 'insert'; char: string; t: number } | { kind: 'delete'; t: number };
 
+export type RejectedWord = { readonly start: number; readonly end: number };
+
 type AttemptFields = {
   verseText: string;
   typed: string;
   errorCount: number;
   keystrokes: readonly Keystroke[];
+  rejectedWord: RejectedWord | null;
 };
+
+export type ApplyOptions = { readonly fillPunctuation: boolean };
+
+export type WordToken = {
+  readonly kind: 'word';
+  readonly wordIndex: number;
+  readonly start: number;
+  readonly text: string;
+  readonly hidden: boolean;
+};
+
+export type SpaceToken = { readonly kind: 'space'; readonly start: number };
+
+export type PassageToken = WordToken | SpaceToken;
 
 export type TypingAttempt = AttemptFields & { status: 'typing' };
 
@@ -35,7 +52,97 @@ export function startAttempt(verseText: string): TypingAttempt {
     typed: '',
     errorCount: 0,
     keystrokes: [],
+    rejectedWord: null,
   };
+}
+
+export function isPunctuation(char: string): boolean {
+  return char.length === 1 && char !== ' ' && !/\p{L}/u.test(char) && !/\p{N}/u.test(char);
+}
+
+export function hideStride(tier: Difficulty): number | null {
+  if (tier === 0) {
+    return null;
+  }
+  return 6 - tier;
+}
+
+export function passageTokens(
+  verseText: string,
+  tier: Difficulty,
+  offset = 0,
+): readonly PassageToken[] {
+  const stride = hideStride(tier);
+  const tokens: PassageToken[] = [];
+  let cursor = 0;
+  let wordIndex = 0;
+  while (cursor < verseText.length) {
+    if (verseText[cursor] === ' ') {
+      tokens.push({ kind: 'space', start: cursor });
+      cursor += 1;
+      continue;
+    }
+    const start = cursor;
+    while (cursor < verseText.length && verseText[cursor] !== ' ') {
+      cursor += 1;
+    }
+    wordIndex += 1;
+    tokens.push({
+      kind: 'word',
+      wordIndex,
+      start,
+      text: verseText.slice(start, cursor),
+      hidden: stride !== null && (wordIndex + offset) % stride === 0,
+    });
+  }
+  return tokens;
+}
+
+function wordSpan(verseText: string, index: number): RejectedWord | null {
+  if (index < 0 || index >= verseText.length || verseText[index] === ' ') {
+    return null;
+  }
+  let start = index;
+  while (start > 0 && verseText[start - 1] !== ' ') {
+    start -= 1;
+  }
+  let end = index + 1;
+  while (end < verseText.length && verseText[end] !== ' ') {
+    end += 1;
+  }
+  return { start, end };
+}
+
+function insertChar(attempt: TypingAttempt, char: string, t: number): Attempt {
+  const index = attempt.typed.length;
+  const expected = attempt.verseText[index];
+  const errorCount = charMatches(char, expected) ? attempt.errorCount : attempt.errorCount + 1;
+  const typed = attempt.typed + char;
+  const keystrokes = [...attempt.keystrokes, { kind: 'insert' as const, char, t }];
+  if (typed.length < attempt.verseText.length) {
+    return { ...attempt, typed, errorCount, keystrokes, rejectedWord: null };
+  }
+  return {
+    status: 'finished',
+    verseText: attempt.verseText,
+    typed,
+    errorCount,
+    keystrokes,
+    elapsedMs: t,
+    rejectedWord: null,
+  };
+}
+
+export function fillPendingPunctuation(attempt: Attempt, t: number): Attempt {
+  let current = attempt;
+  while (current.status === 'typing') {
+    const expected = current.verseText[current.typed.length];
+    if (expected === undefined || !isPunctuation(expected)) {
+      return current;
+    }
+    current = insertChar(current, expected, t);
+  }
+  return current;
 }
 
 // The on-screen letters already treat case as the same character.
@@ -43,7 +150,11 @@ export function charMatches(typed: string, expected: string): boolean {
   return typed.toLowerCase() === expected.toLowerCase();
 }
 
-export function applyKeystroke(attempt: Attempt, keystroke: Keystroke): Attempt {
+export function applyKeystroke(
+  attempt: Attempt,
+  keystroke: Keystroke,
+  options: ApplyOptions = { fillPunctuation: false },
+): Attempt {
   if (attempt.status === 'finished') {
     return attempt;
   }
@@ -64,6 +175,7 @@ export function applyKeystroke(attempt: Attempt, keystroke: Keystroke): Attempt 
       typed: attempt.typed.slice(0, -1),
       errorCount,
       keystrokes: [...attempt.keystrokes, keystroke],
+      rejectedWord: null,
     };
   }
 
@@ -71,26 +183,31 @@ export function applyKeystroke(attempt: Attempt, keystroke: Keystroke): Attempt 
     return attempt;
   }
 
-  const index = attempt.typed.length;
-  const expected = attempt.verseText[index];
-  const errorCount = charMatches(keystroke.char, expected)
-    ? attempt.errorCount
-    : attempt.errorCount + 1;
-  const typed = attempt.typed + keystroke.char;
-  const keystrokes = [...attempt.keystrokes, keystroke];
-
-  if (typed.length < attempt.verseText.length) {
-    return { ...attempt, typed, errorCount, keystrokes };
+  let current: TypingAttempt = attempt;
+  if (options.fillPunctuation) {
+    const filled = fillPendingPunctuation(current, keystroke.t);
+    if (filled.status === 'finished') {
+      return filled;
+    }
+    if (filled.typed.length > current.typed.length && isPunctuation(keystroke.char)) {
+      return filled;
+    }
+    current = filled;
   }
 
-  return {
-    status: 'finished',
-    verseText: attempt.verseText,
-    typed,
-    errorCount,
-    keystrokes,
-    elapsedMs: keystroke.t,
-  };
+  if (current.typed.length >= current.verseText.length) {
+    return current;
+  }
+
+  if (keystroke.char === ' ' && current.verseText[current.typed.length] !== ' ') {
+    return { ...current, rejectedWord: wordSpan(current.verseText, current.typed.length) };
+  }
+
+  const inserted = insertChar(current, keystroke.char, keystroke.t);
+  if (!options.fillPunctuation || inserted.status === 'finished') {
+    return inserted;
+  }
+  return fillPendingPunctuation(inserted, keystroke.t);
 }
 
 export function replayKeystrokes(
