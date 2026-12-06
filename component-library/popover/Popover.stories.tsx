@@ -6,12 +6,7 @@ import {
   PopoverProps,
   PopoverTriggerProps,
 } from '@radix-ui/react-popover';
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverAnchor,
-} from '@/component-library/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '@/component-library/popover';
 import { Button } from '@/component-library/button';
 
 export default {

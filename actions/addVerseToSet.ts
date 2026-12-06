@@ -13,7 +13,6 @@ const AddVerseSchema = z.object({
 });
 
 export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
-  const { verseSetId, book, chapter, startingVerse, translation } = params;
   const session = await auth();
   if (!session) {
     return {
@@ -21,6 +20,7 @@ export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
     };
   }
   try {
+    const { verseSetId, book, chapter, startingVerse, translation } = AddVerseSchema.parse(params);
     const userVerse = await fetchOrCreateUserVerse({
       book,
       chapter,

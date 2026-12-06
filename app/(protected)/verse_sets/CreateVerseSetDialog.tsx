@@ -1,7 +1,7 @@
 'use client';
 import React, { useTransition, useState } from 'react';
 import { z } from 'zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { PlusIcon } from 'lucide-react';
 import { Button } from '@/component-library/button';
 import { VERSE_SET_NAME_MAX_LENGTH, VerseSetSchema } from '@/app/(protected)/verse_sets/schema';
@@ -32,7 +32,7 @@ const CreateVerseSetDialog = () => {
       name: '',
     },
   });
-  const setName = form.watch('name');
+  const setName = useWatch({ control: form.control, name: 'name' });
 
   const handleSubmit = (values: z.infer<typeof VerseSetSchema>) => {
     startTransition(() => {

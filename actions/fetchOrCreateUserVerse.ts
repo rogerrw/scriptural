@@ -11,7 +11,13 @@ const FetchOrCreateUserVerseSchema = z.object({
 });
 
 export async function fetchOrCreateUserVerse(params: z.infer<typeof FetchOrCreateUserVerseSchema>) {
-  const { book, chapter, startingVerse, translation } = params;
+  const parsed = FetchOrCreateUserVerseSchema.safeParse(params);
+  if (!parsed.success) {
+    return {
+      error: 'Unable to save verse',
+    };
+  }
+  const { book, chapter, startingVerse, translation } = parsed.data;
   const session = await auth();
   if (!session) {
     return {

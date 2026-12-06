@@ -25,10 +25,6 @@ function cellFor(year: ReviewYear, date: string) {
   return cell;
 }
 
-function activeCells(year: ReviewYear) {
-  return dayCells(year).filter((slot) => slot.level > 0);
-}
-
 function cssBlock(css: string, selectorIndex: number): string {
   const open = css.indexOf('{', selectorIndex);
   let depth = 0;

@@ -7,15 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { login } from '@/actions/auth/login';
 
 import { LoginSchema } from './schema';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/component-library/form';
-import { Alert, AlertDescription, AlertTitle } from '@/component-library/alert';
+import { Form, FormControl, FormField, FormItem, FormLabel } from '@/component-library/form';
 import { Button } from '@/component-library/button';
 import { Input } from '@/component-library/input';
 import { FormError, FormSuccess } from '@/app/ui/formMessage';

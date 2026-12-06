@@ -2,14 +2,11 @@ import React from 'react';
 import { Meta, StoryFn } from '@storybook/react';
 import {
   Command,
-  CommandDialog,
   CommandInput,
   CommandList,
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandShortcut,
-  CommandSeparator,
 } from '@/component-library/command';
 
 export default {
