@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { endReviewSession } from '@/actions/endReviewSession';
 import { recordAttempt } from '@/actions/recordAttempt';
 import { FormError } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/component-library/card';
 import VerseTyper, { VerseTypedText } from '@/component-library/verseTyper';
 import { hideOffset, type FinishedVerse, type ReviewSessionVerse } from '@/lib/reviewSession';
 import type { AttemptSummary, FinishedAttempt } from '@/lib/typing';
@@ -111,38 +113,43 @@ const ReviewSession = ({
   }
 
   if (view.kind === 'summary') {
+    const last = position + 1 >= verses.length;
+    const forwardLabel = last ? 'End review' : 'Next verse';
     return (
-      <div
-        id="attempt-summary"
-        className="fadein flex min-h-[70vh] w-full flex-col items-center gap-10 py-8"
-      >
-        <div className="space-y-2 text-center font-mono">
-          <p>
-            {verse.reference} {verse.translation}
-          </p>
-          <p>Grade {Math.round(view.summary.score.grade)}</p>
-          <p>Errors {view.summary.score.errorCount}</p>
-          <p>
-            Speed {Math.round(view.summary.score.cpm)} characters per minute (
-            {Math.round(view.summary.wpm)} words per minute)
-          </p>
-          <p>This translation {Math.round(view.summary.translationCpm)} characters per minute</p>
-          <p>Mastery {Math.round(view.summary.mastery)}</p>
-          <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
-        </div>
+      <div className="fadein mx-auto flex min-h-full w-full max-w-3xl flex-col items-center gap-8 py-8">
+        <Card id="attempt-summary" className="w-full border-none bg-popover shadow-none">
+          <CardHeader className="text-center">
+            <CardTitle className="font-mono text-base font-normal">
+              {verse.reference} {verse.translation}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-center font-mono">
+            <p>Grade {Math.round(view.summary.score.grade)}</p>
+            <p>Errors {view.summary.score.errorCount}</p>
+            <p>
+              Speed {Math.round(view.summary.score.cpm)} characters per minute (
+              {Math.round(view.summary.wpm)} words per minute)
+            </p>
+            <p>Mastery {Math.round(view.summary.mastery)}</p>
+            <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
+          </CardContent>
+        </Card>
         <VerseTypedText verseText={verse.verseText} typed={view.typed} />
         <Button
-          className="mt-auto"
+          type="button"
+          variant="ghost"
+          className="mt-auto size-11 min-h-11 min-w-11 px-0"
+          aria-label={forwardLabel}
           onClick={() => {
-            if (position + 1 < verses.length) {
-              setIndex(position + 1);
-              setStage({ kind: 'typing' });
+            if (last) {
+              setStage({ kind: 'ended' });
               return;
             }
-            setStage({ kind: 'ended' });
+            setIndex(position + 1);
+            setStage({ kind: 'typing' });
           }}
         >
-          Next
+          <ArrowRight />
         </Button>
       </div>
     );
