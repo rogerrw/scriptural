@@ -5,10 +5,16 @@ import { useRouter } from 'next/navigation';
 import { updateReviewSettings } from '@/actions/reviewSettings';
 import { FormError, FormSuccess } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
-import { Input } from '@/component-library/input';
 import { Label } from '@/component-library/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/component-library/select';
 import type { PublicProfile } from '@/lib/profile';
-import { isTimeZone } from '@/lib/reviewSettings';
+import { isTimeZone, timeZoneLabel, timeZoneOptions } from '@/lib/reviewSettings';
 
 const AccountSection = ({
   username,
@@ -18,6 +24,7 @@ const AccountSection = ({
 }: PublicProfile & { reviewLimit: number; timezone: string | null }) => {
   const router = useRouter();
   const [zone, setZone] = useState(timezone ?? '');
+  const zones = timeZoneOptions(timezone);
   const [error, setError] = useState<string | undefined>();
   const [success, setSuccess] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
@@ -34,12 +41,18 @@ const AccountSection = ({
       </div>
       <div>
         <Label htmlFor="timezone">Timezone</Label>
-        <Input
-          id="timezone"
-          value={zone}
-          onChange={(event) => setZone(event.target.value)}
-          placeholder="America/Los_Angeles"
-        />
+        <Select value={zone === '' ? undefined : zone} disabled={saving} onValueChange={setZone}>
+          <SelectTrigger id="timezone" className="w-80">
+            <SelectValue placeholder="Select a timezone" />
+          </SelectTrigger>
+          <SelectContent>
+            {zones.map((name) => (
+              <SelectItem key={name} value={name}>
+                {timeZoneLabel(name)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <FormError message={error} />
       <FormSuccess message={success} />
