@@ -5,6 +5,7 @@ import { Input } from '../input';
 import { Toggle } from '../toggle';
 import { Card } from '../card';
 import { Progress } from '../progress';
+import { ScrollArea } from '../scroll-area';
 import { Button } from '../button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
 import { cn } from '@/lib/utils';
@@ -93,7 +94,7 @@ function Glyph({
     );
   }
   if (reference !== ' ' && charMatches(typedChar, reference)) {
-    return <span className="text-foreground dark:text-white">{typedChar}</span>;
+    return <span className="text-foreground dark:text-white">{reference}</span>;
   }
   if (reference === ' ' && typedChar === ' ') {
     return null;
@@ -132,6 +133,29 @@ function hiddenWordStarts(verseText: string, difficulty: Difficulty): Set<number
   return starts;
 }
 
+type TokenGroup = {
+  key: string;
+  word: Extract<PassageToken, { kind: 'word' }> | null;
+  space: Extract<PassageToken, { kind: 'space' }> | null;
+};
+
+function tokenGroups(tokens: readonly PassageToken[]): TokenGroup[] {
+  const groups: TokenGroup[] = [];
+  for (const token of tokens) {
+    if (token.kind === 'word') {
+      groups.push({ key: String(token.start), word: token, space: null });
+      continue;
+    }
+    const previous = groups[groups.length - 1];
+    if (previous?.word && !previous.space) {
+      previous.space = token;
+      continue;
+    }
+    groups.push({ key: `space-${token.start}`, word: null, space: token });
+  }
+  return groups;
+}
+
 function Passage({
   verseText,
   typed,
@@ -149,7 +173,7 @@ function Passage({
   focused: boolean;
   slots: React.MutableRefObject<Map<number, HTMLElement>>;
 }) {
-  const tokens = passageTokens(verseText, revealed ? 0 : difficulty);
+  const groups = tokenGroups(passageTokens(verseText, revealed ? 0 : difficulty));
   const revealedStarts = revealed ? hiddenWordStarts(verseText, difficulty) : null;
   const tierFive = difficulty === 5 && !revealed;
   const finished = typed.length >= verseText.length;
@@ -166,15 +190,27 @@ function Passage({
               : 'border-border dark:border-gray-700',
         )}
       >
-        {tokens.map((token) => (
-          <TierFiveToken
-            key={token.kind === 'word' ? token.start : `space-${token.start}`}
-            token={token}
-            verseText={verseText}
-            typed={typed}
-            rejectedWord={rejectedWord}
-            slots={slots}
-          />
+        {groups.map((group) => (
+          <span key={group.key} className="inline-flex">
+            {group.word ? (
+              <TierFiveToken
+                token={group.word}
+                verseText={verseText}
+                typed={typed}
+                rejectedWord={rejectedWord}
+                slots={slots}
+              />
+            ) : null}
+            {group.space ? (
+              <TierFiveToken
+                token={group.space}
+                verseText={verseText}
+                typed={typed}
+                rejectedWord={rejectedWord}
+                slots={slots}
+              />
+            ) : null}
+          </span>
         ))}
       </div>
     );
@@ -182,16 +218,28 @@ function Passage({
 
   return (
     <div className="flex flex-wrap justify-start gap-x-0 gap-y-5 md:gap-y-6">
-      {tokens.map((token) => (
-        <StageToken
-          key={token.kind === 'word' ? token.start : `space-${token.start}`}
-          token={token}
-          typed={typed}
-          rejectedWord={rejectedWord}
-          focused={focused}
-          slots={slots}
-          appear={token.kind === 'word' && (revealedStarts?.has(token.start) ?? false)}
-        />
+      {groups.map((group) => (
+        <span key={group.key} className="inline-flex">
+          {group.word ? (
+            <StageToken
+              token={group.word}
+              typed={typed}
+              rejectedWord={rejectedWord}
+              focused={focused}
+              slots={slots}
+              appear={revealedStarts?.has(group.word.start) ?? false}
+            />
+          ) : null}
+          {group.space ? (
+            <StageToken
+              token={group.space}
+              typed={typed}
+              rejectedWord={rejectedWord}
+              focused={focused}
+              slots={slots}
+            />
+          ) : null}
+        </span>
       ))}
     </div>
   );
@@ -346,25 +394,16 @@ function TierFiveToken({
 }
 
 function scrollCaretIntoBand(slot: HTMLElement) {
+  const viewport = slot.closest('[data-radix-scroll-area-viewport]');
+  if (!(viewport instanceof HTMLElement) || viewport.scrollHeight <= viewport.clientHeight) {
+    return;
+  }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
   const slotBox = slot.getBoundingClientRect();
-  let parent: HTMLElement | null = slot.parentElement;
-  while (parent) {
-    const style = window.getComputedStyle(parent);
-    const scrolls =
-      /(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight;
-    if (scrolls) {
-      const parentBox = parent.getBoundingClientRect();
-      const top = parent.scrollTop + (slotBox.top - parentBox.top) - parent.clientHeight * 0.475;
-      parent.scrollTo({ top, behavior });
-      return;
-    }
-    parent = parent.parentElement;
-  }
-  if (slotBox.top < window.innerHeight * 0.4 || slotBox.top > window.innerHeight * 0.55) {
-    window.scrollBy({ top: slotBox.top - window.innerHeight * 0.475, behavior });
-  }
+  const parentBox = viewport.getBoundingClientRect();
+  const top = viewport.scrollTop + (slotBox.top - parentBox.top) - viewport.clientHeight * 0.475;
+  viewport.scrollTo({ top, behavior });
 }
 
 export function VerseTypedText({
@@ -398,6 +437,12 @@ export function VerseTypedText({
 
 const metaClass = 'font-mono text-sm text-muted-foreground dark:text-gray-400';
 
+function formatClock(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 const VerseTyper = ({
   verseText,
   reference,
@@ -414,6 +459,8 @@ const VerseTyper = ({
   const [punctuationOn, setPunctuationOn] = useState(true);
   const [revealed, setRevealed] = useState(false);
   const [caretIdle, setCaretIdle] = useState(false);
+  const [timerStart, setTimerStart] = useState(() => Date.now());
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -432,6 +479,13 @@ const VerseTyper = ({
   useEffect(() => {
     punctuationRef.current = punctuationOn;
   }, [punctuationOn]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((Date.now() - timerStart) / 1000));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerStart]);
 
   useEffect(() => {
     const card = cardRef.current;
@@ -500,6 +554,8 @@ const VerseTyper = ({
     caret.style.top = `${y}px`;
     caret.style.transition = glide ? '' : 'none';
     scrollCaretIntoBand(slot);
+    const frame = window.requestAnimationFrame(() => scrollCaretIntoBand(slot));
+    return () => window.cancelAnimationFrame(frame);
   }, [attempt.typed, attempt.rejectedWord, focused, revealed, difficulty, attempt.status]);
 
   useEffect(() => {
@@ -567,6 +623,8 @@ const VerseTyper = ({
     lineTop.current = null;
     setRevealed(false);
     setAttempt(startAttempt(verseText));
+    setTimerStart(Date.now());
+    setElapsedSeconds(0);
     resume();
   }
 
@@ -596,35 +654,43 @@ const VerseTyper = ({
   return (
     <div className="flex min-h-[calc(100dvh-11rem)] w-full flex-col items-center px-4 md:px-0">
       <div className="my-auto flex w-full max-w-3xl flex-col py-8">
-        <div className="mb-3 flex w-full items-center justify-end gap-2">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Toggle
-                  size="sm"
-                  pressed={!punctuationOn}
-                  onPressedChange={(skipping) => changePunctuation(!skipping)}
-                  onPointerDown={keepTypingFocus}
-                  aria-label={punctuationTip}
-                  className="size-10 border-0 bg-transparent px-0 text-muted-foreground shadow-none hover:bg-transparent hover:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 aria-pressed:bg-transparent aria-pressed:text-primary aria-pressed:hover:bg-transparent aria-pressed:hover:text-primary"
-                >
-                  <Asterisk />
-                </Toggle>
-              </TooltipTrigger>
-              <TooltipContent side="top">{punctuationTip}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          {difficulty > 0 ? (
-            <button
-              type="button"
-              disabled={revealed}
-              onClick={() => setRevealed(true)}
-              onPointerDown={keepTypingFocus}
-              className="w-[8ch] shrink-0 text-center font-mono text-xs text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-100 dark:text-gray-400 dark:hover:text-gray-200 max-sm:min-h-10"
-            >
-              {revealed ? 'Revealed' : 'Reveal'}
-            </button>
-          ) : null}
+        <div className="mb-3 flex w-full items-center justify-between gap-2">
+          <p
+            className="font-mono text-xs tabular-nums text-muted-foreground dark:text-gray-400"
+            aria-label="Elapsed time"
+          >
+            {formatClock(elapsedSeconds)}
+          </p>
+          <div className="flex items-center gap-2">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Toggle
+                    size="sm"
+                    pressed={!punctuationOn}
+                    onPressedChange={(skipping) => changePunctuation(!skipping)}
+                    onPointerDown={keepTypingFocus}
+                    aria-label={punctuationTip}
+                    className="size-10 border-0 bg-transparent px-0 text-muted-foreground shadow-none hover:bg-transparent hover:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 aria-pressed:bg-transparent aria-pressed:text-primary aria-pressed:hover:bg-transparent aria-pressed:hover:text-primary"
+                  >
+                    <Asterisk />
+                  </Toggle>
+                </TooltipTrigger>
+                <TooltipContent side="top">{punctuationTip}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            {difficulty > 0 ? (
+              <button
+                type="button"
+                disabled={revealed}
+                onClick={() => setRevealed(true)}
+                onPointerDown={keepTypingFocus}
+                className="w-[8ch] shrink-0 text-center font-mono text-xs text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-100 dark:text-gray-400 dark:hover:text-gray-200 max-sm:min-h-10"
+              >
+                {revealed ? 'Revealed' : 'Reveal'}
+              </button>
+            ) : null}
+          </div>
         </div>
         <Card
           ref={cardRef}
@@ -635,68 +701,85 @@ const VerseTyper = ({
             event.preventDefault();
             resume();
           }}
-          className="relative min-h-48 rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300"
+          className="relative flex h-72 flex-col overflow-hidden rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300 md:h-96"
         >
           <div
             className={cn(
-              'flex flex-col px-6 py-8 transition-[filter,opacity] duration-150 ease-out motion-reduce:transition-none md:px-12 md:py-12',
-              hideOverlay && 'pointer-events-none select-none opacity-50 blur-md',
+              'flex min-h-0 flex-1 flex-col px-6 py-6 transition-[filter,opacity] duration-150 ease-out motion-reduce:transition-none md:px-12 md:py-8',
+              hideOverlay
+                ? 'pointer-events-none select-none opacity-50 [filter:blur(12px)]'
+                : '[filter:blur(0px)]',
             )}
           >
-            <p className={cn(metaClass, 'text-center')}>
+            <p className={cn(metaClass, 'shrink-0 text-center')}>
               {reference} {translation}
             </p>
-            <div
-              ref={passageRef}
-              className="relative mt-6 font-mono text-2xl leading-relaxed md:mt-8 md:text-3xl"
+            <ScrollArea
+              type="scroll"
+              className={cn(
+                'mt-6 min-h-0 flex-1 md:mt-8',
+                '[&_[data-radix-scroll-area-viewport]>div]:!block [&_[data-radix-scroll-area-viewport]>div]:!w-full',
+                '[&_[data-orientation=vertical]]:duration-200',
+                '[&_[data-orientation=vertical][data-state=visible]]:animate-in [&_[data-orientation=vertical][data-state=visible]]:fade-in',
+                '[&_[data-orientation=vertical][data-state=hidden]]:animate-out [&_[data-orientation=vertical][data-state=hidden]]:fade-out',
+                'motion-reduce:[&_[data-orientation=vertical]]:animate-none',
+              )}
             >
-              <Passage
-                verseText={verseText}
-                typed={attempt.typed}
-                difficulty={difficulty}
-                revealed={revealed}
-                rejectedWord={attempt.status === 'typing' ? attempt.rejectedWord : null}
-                focused={focused}
-                slots={slots}
-              />
-              <span
-                ref={caretRef}
-                className={cn(
-                  'pointer-events-none absolute w-0.5 bg-primary transition-[left,top] duration-75 ease-out motion-reduce:transition-none',
-                  caretIdle && focused && 'animate-caret-blink',
-                )}
-                style={{ height: '1.15em', visibility: 'hidden' }}
-              />
-            </div>
-          </div>
-          {hideOverlay ? (
-            <button
-              type="button"
-              className="absolute inset-0 cursor-pointer rounded-lg bg-background/70 font-mono text-base font-medium text-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:bg-gray-900/40 dark:text-gray-100 dark:hover:text-white"
-              onMouseDown={(event) => {
-                event.preventDefault();
-                resume();
-              }}
-              onClick={resume}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  resume();
-                }
-              }}
-            >
-              <span
-                className={
-                  overflows
-                    ? 'sticky top-1/2 block -translate-y-1/2 text-center'
-                    : 'flex h-full items-center justify-center'
-                }
+              <div
+                ref={passageRef}
+                className="relative w-full font-mono text-2xl leading-relaxed md:text-3xl"
               >
-                click here to resume typing
-              </span>
-            </button>
-          ) : null}
+                <Passage
+                  verseText={verseText}
+                  typed={attempt.typed}
+                  difficulty={difficulty}
+                  revealed={revealed}
+                  rejectedWord={attempt.status === 'typing' ? attempt.rejectedWord : null}
+                  focused={focused}
+                  slots={slots}
+                />
+                <span
+                  ref={caretRef}
+                  className={cn(
+                    'pointer-events-none absolute w-0.5 bg-primary transition-[left,top] duration-75 ease-out motion-reduce:transition-none',
+                    caretIdle && focused && 'animate-caret-blink',
+                  )}
+                  style={{ height: '1.15em', visibility: 'hidden' }}
+                />
+              </div>
+            </ScrollArea>
+          </div>
+          <button
+            type="button"
+            aria-hidden={!hideOverlay}
+            tabIndex={hideOverlay ? 0 : -1}
+            className={cn(
+              'absolute inset-0 cursor-pointer rounded-lg bg-background/70 font-mono text-base font-medium text-foreground transition-opacity duration-150 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none dark:bg-gray-900/40 dark:text-gray-100 dark:hover:text-white',
+              hideOverlay ? 'opacity-100' : 'pointer-events-none opacity-0',
+            )}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              resume();
+            }}
+            onClick={resume}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                event.stopPropagation();
+                resume();
+              }
+            }}
+          >
+            <span
+              className={
+                overflows
+                  ? 'sticky top-1/2 block -translate-y-1/2 text-center'
+                  : 'flex h-full items-center justify-center'
+              }
+            >
+              click here to resume typing
+            </span>
+          </button>
           <Input
             ref={inputRef}
             autoFocus
