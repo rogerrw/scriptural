@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/component-library/select';
+import type { PublicProfile } from '@/lib/profile';
 import { REVIEW_LIMIT_MAX, REVIEW_LIMIT_MIN } from '@/lib/reviewSettings';
 import {
   DARK_THEME_OPTIONS,
@@ -42,10 +43,11 @@ type ReviewSectionProps = {
   timezone: string | null;
 };
 
-type AccountSectionsProps = ReviewSectionProps & {
-  lightTheme: LightThemeId;
-  darkTheme: DarkThemeId;
-};
+type AccountSectionsProps = ReviewSectionProps &
+  PublicProfile & {
+    lightTheme: LightThemeId;
+    darkTheme: DarkThemeId;
+  };
 
 const ReviewSection = ({ reviewLimit, timezone }: ReviewSectionProps) => {
   const [limit, setLimit] = useState(String(reviewLimit));
@@ -223,11 +225,29 @@ const AppearanceSection = ({
   );
 };
 
+const ProfileSection = ({ username, memberSince }: PublicProfile) => {
+  return (
+    <div id="profile-settings" className="flex flex-col gap-4">
+      <p>This is how your account appears to other people.</p>
+      <div>
+        <Label>Username</Label>
+        <p className="whitespace-pre-wrap">{username}</p>
+      </div>
+      <div>
+        <Label>Member since</Label>
+        <p>{memberSince}</p>
+      </div>
+    </div>
+  );
+};
+
 const AccountSections = ({
   reviewLimit,
   timezone,
   lightTheme,
   darkTheme,
+  username,
+  memberSince,
 }: AccountSectionsProps) => {
   const [selected, setSelected] = useState<AccountOption>('Review');
 
@@ -251,6 +271,8 @@ const AccountSections = ({
           <ReviewSection reviewLimit={reviewLimit} timezone={timezone} />
         ) : selected === 'Appearance' ? (
           <AppearanceSection lightTheme={lightTheme} darkTheme={darkTheme} />
+        ) : selected === 'Profile' ? (
+          <ProfileSection username={username} memberSince={memberSince} />
         ) : (
           <p>This setting is not available yet.</p>
         )}
