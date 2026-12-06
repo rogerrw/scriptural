@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   chooseReviewSession,
+  hideOffset,
   openReviewSession,
   parseReviewSessionRequest,
   type StoredReviewSession,
@@ -174,6 +175,15 @@ test('a set review still resumes when it is the only open session', () => {
     finishedVerseIds: [1],
     planned: false,
   });
+});
+
+test('hide offset counts earlier attempts of the same verse only', () => {
+  const sitting = [{ id: 1 }, { id: 2 }, { id: 1 }, { id: 3 }, { id: 1 }];
+  assert.equal(hideOffset(sitting, 0), 0);
+  assert.equal(hideOffset(sitting, 1), 0);
+  assert.equal(hideOffset(sitting, 2), 1);
+  assert.equal(hideOffset(sitting, 3), 0);
+  assert.equal(hideOffset(sitting, 4), 2);
 });
 
 test('a ReviewSession with an end time is not resumed', () => {

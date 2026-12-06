@@ -104,6 +104,20 @@ export type ReviewSessionVerse = {
   readonly difficulty: Difficulty;
 };
 
+export function hideOffset(verses: readonly { readonly id: number }[], position: number): number {
+  const current = verses[position];
+  if (current === undefined) {
+    return 0;
+  }
+  let count = 0;
+  for (let index = 0; index < position; index += 1) {
+    if (verses[index]?.id === current.id) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export type FinishedVerse = {
   readonly id: number;
   readonly reviewId: number | null;

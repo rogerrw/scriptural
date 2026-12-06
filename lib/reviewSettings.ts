@@ -18,6 +18,23 @@ export function accountTimeZone(stored: string | null): string {
   return stored !== null && isTimeZone(stored) ? stored : FALLBACK_TIME_ZONE;
 }
 
+export function punctuationRequired(stored: unknown): boolean {
+  return stored !== false;
+}
+
+export function punctuationWrite(
+  userId: string | undefined,
+  value: unknown,
+): { readonly userId: string; readonly punctuationRequired: boolean } | { readonly error: string } {
+  if (!userId) {
+    return { error: 'Unauthorized' };
+  }
+  if (typeof value !== 'boolean') {
+    return { error: 'Choose whether punctuation is required.' };
+  }
+  return { userId, punctuationRequired: value };
+}
+
 export function timeZoneOptions(stored: string | null): string[] {
   if (stored !== null && isTimeZone(stored) && !timeZones.includes(stored)) {
     return [stored, ...timeZones];
