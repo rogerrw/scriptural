@@ -1,6 +1,6 @@
 # Verse typer
 
-This document defines the visual layout, typography, colors, and interaction states for the verse typer on the review screen. Product rules for scheduling, scoring, and when hiding applies live in `docs/prd/daily-review.md` and `docs/prd/recall.md`. The attempt summary and session end screen are out of scope.
+This document defines the visual layout, typography, colors, and interaction states for the verse typer on the review screen. Product rules for scheduling and scoring live in `AGENTS.md`. Rules for when hiding applies live in `docs/prd/recall.md`. The attempt summary and session end screen are out of scope.
 
 ## Layout and centering
 

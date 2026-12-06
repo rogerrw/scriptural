@@ -1,6 +1,6 @@
 # Recall
 
-This document is a reference for how **Daily Review** shows a passage. The Gherkin stories are in [recall.feature](recall.feature). It depends on [Daily review](daily-review.md). Open questions are not requirements.
+This document is a reference for how **Daily Review** shows a passage. The Gherkin stories are in [recall.feature](recall.feature). Session rules are in [AGENTS.md](../../AGENTS.md). Open questions are not requirements.
 
 ## Current behavior
 
@@ -18,7 +18,7 @@ There is no second mode that hides the passage.
 
 **R4.** **Reveal** shows the full passage for the rest of the attempt. **Reveal** is available only in recall mode. The person cannot hide the passage again in that attempt.
 
-**R5.** A revealed attempt still calls `recordAttempt`. The grade uses the same formula as a hidden attempt. [Daily review](daily-review.md) still moves `nextReviewAt` from that grade.
+**R5.** A revealed attempt still calls `recordAttempt`. The grade uses the same formula as a hidden attempt. `nextReviewAt` still moves from that grade, as [AGENTS.md](../../AGENTS.md) describes.
 
 **R6.** Learn mode has no **Reveal** control.
 

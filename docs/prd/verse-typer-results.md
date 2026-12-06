@@ -1,6 +1,6 @@
 # Verse typer results
 
-This document is a reference for what the review page shows after one verse is typed. It depends on [Daily review](daily-review.md), and it keeps that document's session behavior. [Verse typer](verse-typer.md) covers the attempt itself, and it names the summary a separate document. This is that document. The visual spec is [Verse review results card](../design/verse-typer-results.md). There is no Gherkin file for this change yet. Open questions are not requirements.
+This document is a reference for what the review page shows after one verse is typed. Session behavior is in [AGENTS.md](../../AGENTS.md), and this document keeps that behavior. [Verse typer](verse-typer.md) covers the attempt itself, and it names the summary a separate document. This is that document. The visual spec is [Verse review results card](../design/verse-typer-results.md). There is no Gherkin file for this change yet. Open questions are not requirements.
 
 ## Current behavior
 
@@ -43,28 +43,28 @@ Either path then calls `rememberAttempt`, which sets `mostRecentScore`, `lastRev
 
 **R3.** The card body shows five lines. Grade. Errors. Speed, in characters per minute, with words per minute in parentheses. Mastery. Overall speed, in characters per minute.
 
-**R4.** The card drops the **This translation** line. That line repeats the **Speed** line for the reason recorded in Current behavior. No number leaves the screen, so [Daily review](daily-review.md) R8 still holds.
+**R4.** The card drops the **This translation** line. That line repeats the **Speed** line for the reason recorded in Current behavior. No number leaves the screen, so the summary fields already on the review page stay.
 
 **R5.** `VerseTypedText` stays on the `summary` stage, below the card, showing the passage and what was typed.
 **R6.** The card footer holds two icon buttons. Redo sits on the left. Next sits on the right. Both are `Button`, each with an explicit square size class and an `aria-label`, because `Button` has no icon-only size and no text to name it. Icons come from `lucide-react`.
 
 **R7.** Next keeps today's advance. It loads the next verse in the review session, and on the last verse it reaches the review session end screen. Next is the only control that reaches the end screen.
 
-**R8.** The end screen stays the view it is today. The card does not replace it. The card is per attempt and the end screen is per session. The end screen keeps the contents from [Daily review](daily-review.md) R10 and keeps the `endReviewSession` call from R15.
+**R8.** The end screen stays the view it is today. The card does not replace it. The card is per attempt and the end screen is per session. The end screen keeps its verse count, its average grade, its session speed, its expandable list, and its `endReviewSession` call.
 
 **R9.** Redo types the same verse again. It returns to the `typing` stage on the same passage with an empty attempt. Each pass gets its own mount key, because `VerseTyper` resets on a change of `verseText` and the passage text does not change between passes.
 
 **R10.** A redo pass is a replay. It writes nothing. No `UserVerseReview` row is created. No pending planned row is consumed. No stored row is updated.
 **R11.** A redo pass does not change `UserVerse`. `nextReviewAt`, `lastReviewedAt`, `mostRecentScore`, and `highestScore` keep the values the recorded attempt left.
 
-**R12.** A redo pass does not change `ReviewSession`. The session keeps exactly `reviewLimit` planned attempts from [Daily review](daily-review.md) R5, one finished row per attempt from R11, the end screen counts from R10, and the home counts from R16.
+**R12.** A redo pass does not change `ReviewSession`. The session keeps exactly `reviewLimit` planned attempts, one finished row per planned attempt, the end screen counts, and the home counts described in [AGENTS.md](../../AGENTS.md).
 
 **R13.** A finished replay returns to the card. A read-only server action grades it. That action takes the user id from `auth()`, takes the finished row it is replaying and the keystrokes, scopes the row to that user, and returns a score without a write. It calls `gradeAttempt` with the baselines the recorded attempt used, which are the account mean `cpm` over finished reviews and the best grade for that passage, and with the `difficulty` stored on the recorded row. Those baselines did not move, because nothing was written.
 
 **R14.** The card after a replay shows the replay's grade, errors, and speed. Mastery and overall speed keep their recorded values, because no write moved them. The card names the pass a practice pass and keeps the recorded grade on screen next to it. Redo and Next stay available, and redo can run again.
 
 **R15.** Redo never ends the review session and never advances the queue. A replay that fails to grade leaves the recorded result on the card and shows the error in the message the `typing` stage uses today.
-**R16.** A reload during or after a replay loses the replay. The planned session resumes at the first row with no `reviewedAt`, which is the next verse, under [Daily review](daily-review.md) R14. The recorded result stands.
+**R16.** A reload during or after a replay loses the replay. The planned session resumes at the first row with no `reviewedAt`, which is the next verse, under the resume rule in [AGENTS.md](../../AGENTS.md). The recorded result stands.
 
 **R17.** On the last verse the forward control is named **End review**. It still reaches the review session end screen. On every earlier verse the control is named **Next verse**.
 
@@ -76,11 +76,11 @@ Either path then calls `rememberAttempt`, which sets `mostRecentScore`, `lastRev
 
 ## Out of scope
 
-The review session end screen is out of scope beyond not regressing it. Its totals, its expandable list, and its `endReviewSession` call stay as they are. Typer focus, word hiding, and theme are out of scope. Keyboard shortcuts for redo and next, a stored history of replays, a replaced grade, an extra planned pass, a redo path from the end screen, and any change to `reviewLimit` or the schedule in [Daily review](daily-review.md) R12 are out of scope.
+The review session end screen is out of scope beyond not regressing it. Its totals, its expandable list, and its `endReviewSession` call stay as they are. Typer focus, word hiding, and theme are out of scope. Keyboard shortcuts for redo and next, a stored history of replays, a replaced grade, an extra planned pass, a redo path from the end screen, and any change to `reviewLimit` or the delay table in [AGENTS.md](../../AGENTS.md) are out of scope.
 
 ## Decided
 
-Redo is a replay that writes no second grade. The code makes that the safe option. `recordAttempt` is keyed on `attemptId` and returns the stored summary when the id repeats, so a redo cannot replace a grade through the path that exists. A fresh `attemptId` would take that verse's next planned pass, since the pending lookup takes the first unreviewed row for the verse in the open planned session, so the session would quietly lose a pass and the redo would be graded at the later pass's tier. With no pending pass left, a fresh `attemptId` creates a row instead, which contradicts [Daily review](daily-review.md) R11 and inflates the R10 end screen count. A true replacement would also have to lower `highestScore`, and `rememberAttempt` only raises it, so a weaker redo could not be undone. A replay needs no change to `recordAttempt`, no change to the plan, and no migration.
+Redo is a replay that writes no second grade. The code makes that the safe option. `recordAttempt` is keyed on `attemptId` and returns the stored summary when the id repeats, so a redo cannot replace a grade through the path that exists. A fresh `attemptId` would take that verse's next planned pass, since the pending lookup takes the first unreviewed row for the verse in the open planned session, so the session would quietly lose a pass and the redo would be graded at the later pass's tier. With no pending pass left, a fresh `attemptId` creates a row instead, which adds a row the plan did not already contain and inflates the end screen count. A true replacement would also have to lower `highestScore`, and `rememberAttempt` only raises it, so a weaker redo could not be undone. A replay needs no change to `recordAttempt`, no change to the plan, and no migration.
 
 A replay leaves the grade, `nextReviewAt`, `mostRecentScore`, `highestScore`, `lastReviewedAt`, and the session row untouched. The replay grade is shown as practice, and it uses the recorded row's difficulty so the two passes compare on one target.
 

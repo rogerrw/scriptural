@@ -1,6 +1,6 @@
 # Mobile responsiveness
 
-This document is a reference for the intended behavior of **Scriptural** on a phone and on a tablet. Open questions are not requirements. The work ships as the projects below, one surface at a time. [Daily review](daily-review.md) owns what the review page does. This document owns how that page lays out. [Themability](themability.md) owns the theme, so no requirement here touches a color.
+This document is a reference for the intended behavior of **Scriptural** on a phone and on a tablet. Open questions are not requirements. The work ships as the projects below, one surface at a time. Review session behavior is in [AGENTS.md](../../AGENTS.md). This document owns how that page lays out. Theme behavior is in that same file, so no requirement here changes a color.
 
 ## Current behavior
 
@@ -63,7 +63,7 @@ Each project ships on its own. A later project inherits the shell and does not s
 **P4. Verse review page.**
 **Owns.** `app/(protected)/review/page.tsx`, `app/(protected)/review/ReviewSession.tsx`, `component-library/verseTyper/index.tsx`.
 **Ships.** A verse that fills the available width with no fixed inset. A verse text size that steps down at the small step. An attempt summary and an end screen that read as one column. A capture input that does not shift the page.
-**Does not redo.** The outer inset or the header. It does not change which verse loads or how an attempt is graded. [Daily review](daily-review.md) owns that.
+**Does not redo.** The outer inset or the header. It does not change which verse loads or how an attempt is graded. [AGENTS.md](../../AGENTS.md) owns that.
 
 **P5. Footer.**
 **Owns.** `app/footer.tsx`.
@@ -154,7 +154,7 @@ The header itself is not an offender. It is `relative` and in flow, so it never 
 
 ## Out of scope
 
-The theme is out of scope. `html` and `body` stay hardcoded `dark` with `data-mode="dark"`, and light mode is not part of this work. [Themability](themability.md) owns that change. Landscape specific layouts, an installable app, touch gestures, and a native app are out of scope. A new navigation structure is out of scope. The drawer adds **Dashboard** and otherwise keeps its entries. Reordering or removing content on a surface is out of scope. A separate `lg` or `xl` layout is out of scope. New shared components are out of scope. A full accessibility audit is out of scope beyond R11 and R26. Writing the missing body copy for `/terms` and `/support` is out of scope.
+The theme is out of scope. [AGENTS.md](../../AGENTS.md) owns theme behavior, including light mode. Do not hardcode `dark` back onto `html` or `body`. Landscape specific layouts, an installable app, touch gestures, and a native app are out of scope. A new navigation structure is out of scope. The drawer adds **Dashboard** and otherwise keeps its entries. Reordering or removing content on a surface is out of scope. A separate `lg` or `xl` layout is out of scope. New shared components are out of scope. A full accessibility audit is out of scope beyond R11 and R26. Writing the missing body copy for `/terms` and `/support` is out of scope.
 
 ## Decided
 
