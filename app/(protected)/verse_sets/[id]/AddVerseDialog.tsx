@@ -82,13 +82,35 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
   useEffect(() => {
     if (!book || !chapterNumber || !verseNumber) {
       setFetchedVerse(undefined);
+      setError(undefined);
       return;
     }
 
-    fetchVerse(book, chapterNumber, verseNumber, translation).then((data) => {
-      setFetchedVerse(data as IVerseResult);
-    });
+    let ignore = false;
+    setError(undefined);
+    fetchVerse(book, chapterNumber, verseNumber, translation)
+      .then((data) => {
+        if (ignore) return;
+        if (!data) {
+          setFetchedVerse(undefined);
+          setError('This verse does not exist in the Bible.');
+          return;
+        }
+        setFetchedVerse(data);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setFetchedVerse(undefined);
+        setError('This verse could not be found.');
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, [book, chapterNumber, verseNumber, translation]);
+
+  const shownVerse =
+    fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}` ? fetchedVerse : undefined;
 
   const toggleDialog = (open: boolean) => {
     if (!open) {
@@ -165,10 +187,10 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
             </Select>
           </div>
         </div>
-        {fetchedVerse && (
+        {shownVerse && (
           <div className="fadein flex flex-col gap-4">
             <VerseCard
-              verseText={fetchedVerse.text}
+              verseText={shownVerse.text}
               verseNumber={verseNumber}
               book={book}
               chapterNumber={chapterNumber}
@@ -181,7 +203,7 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
           <Button type="button" variant="ghost" onClick={() => toggleDialog(false)}>
             Cancel
           </Button>
-          <Button disabled={!fetchedVerse} onClick={handleSubmit}>
+          <Button disabled={!shownVerse} onClick={handleSubmit}>
             Add Verse
           </Button>
         </DialogFooter>

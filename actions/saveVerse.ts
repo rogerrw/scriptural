@@ -14,11 +14,11 @@ export async function saveVerses(params: {
   let verseText: string;
   try {
     const verse = await fetchVerse(book, chapter, startingVerse, translation);
+    if (!verse?.text) {
+      return { error: 'This verse could not be found.' };
+    }
     verseText = verse.text;
   } catch {
-    return { error: 'This verse could not be found.' };
-  }
-  if (!verseText) {
     return { error: 'This verse could not be found.' };
   }
 

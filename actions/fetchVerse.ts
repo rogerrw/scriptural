@@ -9,7 +9,7 @@ export async function fetchVerse(
   chapter: number,
   verse: number,
   translation: string,
-) {
+): Promise<{ id: string; text: string } | null> {
   try {
     await dbConnect();
     const model = mongoose.model<Books>('Book', BookSchema, book);
@@ -21,6 +21,9 @@ export async function fetchVerse(
       throw new Error('This verse could not be found.');
     }
     const verseTranslations = verseObj.verses[0];
+    if (!verseTranslations) {
+      return null;
+    }
 
     return {
       id: verseTranslations.id,
