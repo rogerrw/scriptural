@@ -13,7 +13,8 @@
     "build-storybook": "storybook build",
     "seed": "node ./app/api/mongodb/seed_mongodb.js",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -77,6 +78,7 @@
     "@types/uuid": "^10.0.0",
     "eslint": "^10.16.0",
     "eslint-config-next": "16.4.6",
+    "husky": "^9.1.7",
     "prettier": "^3.4.2",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "prisma": "^6.2.0",

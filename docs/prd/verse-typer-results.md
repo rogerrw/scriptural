@@ -36,6 +36,7 @@ Either path then calls `rememberAttempt`, which sets `mostRecentScore`, `lastRev
 **Replay grading.** Redo gets its own data rule, which is that a redo pass writes nothing. This project adds one read-only server action. It covers R9 through R16.
 
 ## Requirements
+
 **R1.** The `summary` stage shows the attempt result inside a card, built from `component-library/card`. The container keeps the id `attempt-summary`.
 
 **R2.** The card header shows the reference and the translation for the verse just typed.

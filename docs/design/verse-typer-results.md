@@ -16,12 +16,12 @@ The results view uses `Card`, `CardHeader`, `CardContent`, and `CardFooter` from
 
 The card follows the same quiet dark card language used on the home page and search page. It drops the default border outline and uses a dark surface step above `--background` (`hsl(222.2 84% 4.9%)`).
 
-| Part | Classes | Role |
-| --- | --- | --- |
-| Card surface | `border-none bg-gray-900 text-card-foreground rounded-lg shadow-sm` | Quiet dark container with no outline |
-| Verse heading | `text-lg font-semibold leading-snug tracking-tight text-card-foreground` | Reference and translation title |
-| Result lines | `font-mono text-sm leading-6 text-gray-300 tabular-nums` | Existing attempt numbers |
-| Typed verse block | `VerseTypedText` below the card | Shows the typed passage outside the stats box |
+| Part              | Classes                                                                  | Role                                          |
+| ----------------- | ------------------------------------------------------------------------ | --------------------------------------------- |
+| Card surface      | `border-none bg-gray-900 text-card-foreground rounded-lg shadow-sm`      | Quiet dark container with no outline          |
+| Verse heading     | `text-lg font-semibold leading-snug tracking-tight text-card-foreground` | Reference and translation title               |
+| Result lines      | `font-mono text-sm leading-6 text-gray-300 tabular-nums`                 | Existing attempt numbers                      |
+| Typed verse block | `VerseTypedText` below the card                                          | Shows the typed passage outside the stats box |
 
 `Card` has no border and no accent stroke. Separation comes from the `bg-gray-900` surface against the darker `bg-background` page.
 
@@ -57,11 +57,11 @@ A practice pass, after Redo, adds one line above the five. It reads `Practice`. 
 
 Icons come from `lucide-react`. Each icon renders at `size-4` (`16px`) via `Button` defaults and carries `aria-hidden="true"`.
 
-| Control | Icon | Variant | Accessible name | Order |
-| --- | --- | --- | --- | --- |
-| Redo | `RotateCcw` | `secondary` | `aria-label="Redo verse"` | Left (secondary) |
-| Next verse | `ArrowRight` | `default` | `aria-label="Next verse"` | Right (primary forward) |
-| End review | `ArrowRight` | `default` | `aria-label="End review"` | Replaces Next verse on the last verse |
+| Control    | Icon         | Variant     | Accessible name           | Order                                 |
+| ---------- | ------------ | ----------- | ------------------------- | ------------------------------------- |
+| Redo       | `RotateCcw`  | `secondary` | `aria-label="Redo verse"` | Left (secondary)                      |
+| Next verse | `ArrowRight` | `default`   | `aria-label="Next verse"` | Right (primary forward)               |
+| End review | `ArrowRight` | `default`   | `aria-label="End review"` | Replaces Next verse on the last verse |
 
 ### Placement and Hierarchy
 

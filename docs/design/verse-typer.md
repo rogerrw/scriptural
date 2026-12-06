@@ -64,10 +64,10 @@ The left side displays the verse reference, translation, and queue position in `
 
 The right side holds two plain-language controls built on `Toggle` (`size="sm"`, `h-9 px-3`, `rounded-md`, `font-mono text-xs`).
 
-| Control label | Off state | On state |
-| --- | --- | --- |
-| Punctuation | Punctuation filled in for the person | Punctuation typed by the person. This is the default |
-| Show difficulty | Tier readout hidden | Tier readout shown beside the verse reference. This is the default |
+| Control label   | Off state                            | On state                                                           |
+| --------------- | ------------------------------------ | ------------------------------------------------------------------ |
+| Punctuation     | Punctuation filled in for the person | Punctuation typed by the person. This is the default               |
+| Show difficulty | Tier readout hidden                  | Tier readout shown beside the verse reference. This is the default |
 
 Word hiding follows the difficulty tier and does not have its own toggle. **Reveal** sits in this same top bar when the tier is 1 through 5. It is a text button labeled `Reveal`, secondary to the toggles, and it is absent at tier 0. Activating it shows the whole passage for the rest of the attempt.
 
@@ -84,13 +84,13 @@ At `640px` (`sm`) and wider, the metadata and toggle bar sit on one horizontal r
 Hiding applies by word position according to the verse difficulty tier.
 
 | Tier | Visible and hidden words |
-| --- | --- |
-| 0 | Every word is visible |
-| 1 | Every 5th word is hidden |
-| 2 | Every 4th word is hidden |
-| 3 | Every 3rd word is hidden |
-| 4 | Every 2nd word is hidden |
-| 5 | Every word is hidden |
+| ---- | ------------------------ |
+| 0    | Every word is visible    |
+| 1    | Every 5th word is hidden |
+| 2    | Every 4th word is hidden |
+| 3    | Every 3rd word is hidden |
+| 4    | Every 2nd word is hidden |
+| 5    | Every word is hidden     |
 
 At tiers 1 through 4, a hidden word renders as one placeholder of a fixed width, `w-8` (`2rem`), the same for every hidden word. It does not reserve `1ch` per character, so a short word and a long word look identical before typing. The placeholder is a `1px` bottom rule (`border-b border-gray-700`). While the caret is inside that word, the rule brightens to `border-gray-500`. Typed glyphs appear in front of the rule and the placeholder grows with those glyphs only. Characters not yet typed stay inside the fixed placeholder and give no further length cue. After the word is finished, the rule clears to `border-transparent`.
 
@@ -100,14 +100,14 @@ Inter-word spaces never show a bottom rule.
 
 ## Character states
 
-| State | Visual treatment |
-| --- | --- |
-| Untyped character in a visible word | Reference glyph in `text-gray-300 opacity-50` |
-| Untyped character in a hidden word | No cell. The word is one fixed `w-8` rule until glyphs are typed |
-| Matching typed character | Typed glyph in `text-white` (`#ffffff`, full opacity) |
-| Mismatched typed character | Typed glyph in `text-red-400 line-through` (`#f87171`), reference glyph stays hidden in hidden words |
-| Correctly typed space | Empty `w-[1ch]` space slot |
-| Mismatched character at a space | Typed glyph in `text-red-400 line-through` inside the `w-[1ch]` space slot |
+| State                               | Visual treatment                                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Untyped character in a visible word | Reference glyph in `text-gray-300 opacity-50`                                                        |
+| Untyped character in a hidden word  | No cell. The word is one fixed `w-8` rule until glyphs are typed                                     |
+| Matching typed character            | Typed glyph in `text-white` (`#ffffff`, full opacity)                                                |
+| Mismatched typed character          | Typed glyph in `text-red-400 line-through` (`#f87171`), reference glyph stays hidden in hidden words |
+| Correctly typed space               | Empty `w-[1ch]` space slot                                                                           |
+| Mismatched character at a space     | Typed glyph in `text-red-400 line-through` inside the `w-[1ch]` space slot                           |
 
 ## Early space and incomplete word highlight
 

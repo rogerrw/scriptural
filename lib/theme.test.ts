@@ -17,13 +17,14 @@ test('a missing or unknown view mode falls back to dark', () => {
 });
 
 test('a stored light theme is kept', () => {
-  assert.equal(accountLightTheme('paper'), 'paper');
+  assert.equal(accountLightTheme('sumi-e'), 'sumi-e');
 });
 
-test('a missing or unknown light theme falls back to paper', () => {
-  assert.equal(accountLightTheme(null), 'paper');
-  assert.equal(accountLightTheme(''), 'paper');
-  assert.equal(accountLightTheme('dark'), 'paper');
+test('a missing or unknown light theme falls back to sumi-e', () => {
+  assert.equal(accountLightTheme(null), 'sumi-e');
+  assert.equal(accountLightTheme(''), 'sumi-e');
+  assert.equal(accountLightTheme('dark'), 'sumi-e');
+  assert.equal(accountLightTheme('paper'), 'sumi-e');
 });
 
 test('a stored dark theme is kept', () => {
@@ -36,7 +37,7 @@ test('a missing or unknown dark theme falls back to dark', () => {
   assert.equal(accountDarkTheme('paper'), 'dark');
 });
 
-test('light view mode marks the document for the paper palette', () => {
+test('light view mode marks the document for the sumi-e palette', () => {
   assert.deepEqual(themeMarkers('light'), { darkClass: false, dataMode: 'light' });
 });
 
@@ -61,7 +62,7 @@ function cssBlock(css: string, selectorIndex: number): string {
   throw new Error('unbalanced css block');
 }
 
-test('paper tokens live on :root and dark cards lift off the page', () => {
+test('sumi-e tokens live on :root and dark cards lift off the page', () => {
   const css = readFileSync(path.join(process.cwd(), 'app/ui/global.css'), 'utf8');
   const darkIndex = css.indexOf('.dark {');
   const rootIndex = css.lastIndexOf(':root {', darkIndex);
