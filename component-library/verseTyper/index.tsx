@@ -14,6 +14,7 @@ import {
   fillPendingPunctuation,
   passageTokens,
   startAttempt,
+  wordsHiddenLabel,
   type Attempt,
   type Difficulty,
   type FinishedAttempt,
@@ -29,6 +30,7 @@ type VerseTyperProps = {
   queuePosition: number;
   queueTotal: number;
   difficulty: Difficulty;
+  hideOffset: number;
   punctuationRequired: boolean;
   onComplete?: (attempt: FinishedAttempt) => void;
 };
@@ -123,9 +125,13 @@ function wordRejected(
   return rejected !== null && rejected.start === tokenStart && rejected.end === tokenEnd;
 }
 
-function hiddenWordStarts(verseText: string, difficulty: Difficulty): Set<number> {
+function hiddenWordStarts(
+  verseText: string,
+  difficulty: Difficulty,
+  hideOffset: number,
+): Set<number> {
   const starts = new Set<number>();
-  for (const token of passageTokens(verseText, difficulty)) {
+  for (const token of passageTokens(verseText, difficulty, hideOffset)) {
     if (token.kind === 'word' && token.hidden) {
       starts.add(token.start);
     }
@@ -160,6 +166,7 @@ function Passage({
   verseText,
   typed,
   difficulty,
+  hideOffset,
   revealed,
   rejectedWord,
   focused,
@@ -168,13 +175,14 @@ function Passage({
   verseText: string;
   typed: string;
   difficulty: Difficulty;
+  hideOffset: number;
   revealed: boolean;
   rejectedWord: RejectedWord | null;
   focused: boolean;
   slots: React.MutableRefObject<Map<number, HTMLElement>>;
 }) {
-  const groups = tokenGroups(passageTokens(verseText, revealed ? 0 : difficulty));
-  const revealedStarts = revealed ? hiddenWordStarts(verseText, difficulty) : null;
+  const groups = tokenGroups(passageTokens(verseText, revealed ? 0 : difficulty, hideOffset));
+  const revealedStarts = revealed ? hiddenWordStarts(verseText, difficulty, hideOffset) : null;
   const tierFive = difficulty === 5 && !revealed;
   const finished = typed.length >= verseText.length;
 
@@ -429,6 +437,7 @@ export function VerseTypedText({
         verseText={verseText}
         typed={typed}
         difficulty={0}
+        hideOffset={0}
         revealed
         rejectedWord={null}
         focused={false}
@@ -453,6 +462,7 @@ const VerseTyper = ({
   queuePosition,
   queueTotal,
   difficulty,
+  hideOffset,
   punctuationRequired,
   onComplete,
 }: VerseTyperProps) => {
@@ -565,7 +575,15 @@ const VerseTyper = ({
     scrollCaretIntoBand(slot);
     const frame = window.requestAnimationFrame(() => scrollCaretIntoBand(slot));
     return () => window.cancelAnimationFrame(frame);
-  }, [attempt.typed, attempt.rejectedWord, focused, revealed, difficulty, attempt.status]);
+  }, [
+    attempt.typed,
+    attempt.rejectedWord,
+    focused,
+    revealed,
+    difficulty,
+    hideOffset,
+    attempt.status,
+  ]);
 
   useEffect(() => {
     const input = inputRef.current;
@@ -660,6 +678,9 @@ const VerseTyper = ({
           >
             {formatClock(elapsedSeconds)}
           </p>
+          <p className={cn(metaClass, 'text-xs')} aria-label="Words hidden">
+            {wordsHiddenLabel(difficulty)}
+          </p>
           <div className="flex items-center gap-2">
             <TooltipProvider>
               <Tooltip>
@@ -721,6 +742,7 @@ const VerseTyper = ({
                 verseText={verseText}
                 typed={attempt.typed}
                 difficulty={difficulty}
+                hideOffset={hideOffset}
                 revealed={revealed}
                 rejectedWord={attempt.status === 'typing' ? attempt.rejectedWord : null}
                 focused={focused}

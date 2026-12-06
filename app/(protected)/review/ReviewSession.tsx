@@ -7,7 +7,7 @@ import { recordAttempt } from '@/actions/recordAttempt';
 import { FormError } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
 import VerseTyper, { VerseTypedText } from '@/component-library/verseTyper';
-import type { FinishedVerse, ReviewSessionVerse } from '@/lib/reviewSession';
+import { hideOffset, type FinishedVerse, type ReviewSessionVerse } from '@/lib/reviewSession';
 import type { AttemptSummary, FinishedAttempt } from '@/lib/typing';
 
 type Stage =
@@ -159,6 +159,7 @@ const ReviewSession = ({
         queuePosition={position + 1}
         queueTotal={verses.length}
         difficulty={verse.difficulty}
+        hideOffset={hideOffset(verses, position)}
         punctuationRequired={punctuationRequired}
         onComplete={(attempt: FinishedAttempt) => {
           void recordAttempt({
