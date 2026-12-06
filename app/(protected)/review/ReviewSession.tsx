@@ -147,14 +147,16 @@ const ReviewSession = ({
   }
 
   return (
-    <div className="fadein flex flex-col items-center gap-8 py-8">
+    <div className="fadein flex h-full min-h-0 flex-col">
       <FormError message={error} />
-      <p className="font-mono">
-        {verse.reference} {verse.translation} ({position + 1} of {verses.length})
-      </p>
       <VerseTyper
         key={verse.reviewId ?? verse.id}
         verseText={verse.verseText}
+        reference={verse.reference}
+        translation={verse.translation}
+        queuePosition={position + 1}
+        queueTotal={verses.length}
+        difficulty={verse.difficulty}
         onComplete={(attempt: FinishedAttempt) => {
           void recordAttempt({
             attemptId: crypto.randomUUID(),
