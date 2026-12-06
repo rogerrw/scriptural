@@ -1,6 +1,6 @@
 # Verse typer
 
-This document is a reference for how the typer looks and behaves during an attempt. It depends on [Daily review](daily-review.md). It changes [Recall](recall.md). Open questions are not requirements. The attempt summary and the end screen are a separate document.
+This document is a reference for how the typer looks and behaves during an attempt. Scheduling and which verse loads are in [AGENTS.md](../../AGENTS.md). It changes [Recall](recall.md). Open questions are not requirements. The attempt summary and the end screen are a separate document.
 
 ## Current behavior
 
@@ -106,7 +106,7 @@ Six slices. Each one ships alone.
 
 **R28.** **Reveal** is available when the tier hides at least one word, which is tiers 1 through 5. **Reveal** shows the whole passage for the rest of the attempt, and the person cannot hide it again. Tier 0 has no **Reveal**. This is the Recall R4 control with a tier condition in place of the mode condition, and it replaces Recall R6.
 
-**R29.** Recall's binary hide is retired. What is hidden comes from the tier of the attempt, not from whether the verse has a `UserVerseReview` row. Recall R2 is replaced by R23 and R24. Recall R1 still holds in practice, because [Daily review](daily-review.md) R5 plans an unseen verse at tier 0 and tier 0 hides nothing. Recall R3, R5, R7, and R8 stay as written.
+**R29.** Recall's binary hide is retired. What is hidden comes from the tier of the attempt, not from whether the verse has a `UserVerseReview` row. Recall R2 is replaced by R23 and R24. Recall R1 still holds in practice, because an unseen verse is planned at tier 0, as [AGENTS.md](../../AGENTS.md) describes, and tier 0 hides nothing. Recall R3, R5, R7, and R8 stay as written.
 
 **R30.** Punctuation and show difficulty are account settings, stored on `User` beside `reviewLimit`. The **Review** section edits them. The toggles on the typer edit the same two settings and save on change. Punctuation required is the default. The difficulty readout visible is the default. A missing value uses that default.
 
@@ -120,7 +120,7 @@ Six slices. Each one ships alone.
 
 ## Out of scope
 
-The attempt summary, the end screen, and every number on them are out of scope. That is a separate document. First-letter hints, audio, a separate learn screen, and a change to the grade formula stay out of scope, as Recall has them. A word-at-a-time **Reveal** control stays out of scope, because **Reveal** is still the whole passage. Search, verse sets, and the home page do not gain the typer card, the toggles, or word hiding. Scheduling, `nextReviewAt`, and verse selection stay in [Daily review](daily-review.md).
+The attempt summary, the end screen, and every number on them are out of scope. That is a separate document. First-letter hints, audio, a separate learn screen, and a change to the grade formula stay out of scope, as Recall has them. A word-at-a-time **Reveal** control stays out of scope, because **Reveal** is still the whole passage. Search, verse sets, and the home page do not gain the typer card, the toggles, or word hiding. Scheduling, `nextReviewAt`, and verse selection stay as described in [AGENTS.md](../../AGENTS.md).
 
 ## Decided
 

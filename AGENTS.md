@@ -7,3 +7,45 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Decisions
+
+Shipped constraints live here. Open specs stay in `docs/prd/`.
+
+### Review sessions
+
+`generateReviewSession` in `lib/dueVerses.ts` plans exactly `User.reviewLimit` attempts before typing. Unseen verses come first. An unseen verse has `lastReviewedAt` set to null. The remaining verses sort by ascending `highestScore`, then by ascending `nextReviewAt`. A null `nextReviewAt` sorts before any timestamp. Due verses fill the plan before verses that are not due.
+
+One `UserVerse` is one user, book, chapter, verse, and translation. ESV and KJV of one reference are two rows.
+
+Header **Daily Review** writes those attempts as `UserVerseReview` rows with `reviewedAt` null. When an open planned session still has an unreviewed row for that verse, `recordAttempt` updates that row. A repeated `attemptId` returns the stored summary and writes nothing. `highestScore` moves only upward. `recordAttempt` uses `Math.max`.
+
+`nextReviewAt` in `lib/nextReviewAt.ts` delays the next review by 0, 1, 2, 4, 7, or 14 days from the grade just stored. A delay of one day or more falls at local midnight in the account timezone.
+
+Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from planned rows with no `reviewedAt`. A new session starts only after the latest session has ended.
+
+**Review** on a verse set opens due verses in that set, capped at `reviewLimit`. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
+
+The home count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
+
+### Profile
+
+`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The **Profile** panel reads those two columns and writes neither.
+
+Email, password, `emailVerified`, `role`, `timezone`, `reviewLimit`, `image`, and `experience` stay off that panel. Practice counts stay on the home page.
+
+### Sign-in
+
+Password signup goes through `applyVerification` in `lib/applyVerification.ts`. A rejected send deletes the new user. An email that already has an account gets "Email already in use" and no message. A valid confirmation link sets `emailVerified` and does not sign the person in. The from address is `Scriptural <noreply@scriptural.app>`.
+
+`DEFAULT_LOGIN_REDIRECT` in `routes.ts` is `/`.
+
+Apple accounts match on provider `apple` and `providerAccountId` in `decideAppleSignIn`. The email check is case-insensitive. An email that already belongs to a user is refused and is not linked. That refusal covers a verified password user and an unverified one. A returning Apple account signs in when Apple sends no email. A later sign-in does not change the stored name or email. A new Apple sign-in with no email is refused. The button renders only when `AUTH_APPLE_ID` and `AUTH_APPLE_SECRET` are both set. A missing name uses "Scriptural reader". `pickUsername` appends the lowest free number, starting at 2.
+
+### Appearance
+
+Account settings are columns on `User`. `viewMode` defaults to `dark`. `lightTheme` defaults to `sumi-e`. `darkTheme` defaults to `dark`. The light id `paper` was renamed to `sumi-e`.
+
+`lib/theme.ts` lists the ids. A null or unknown stored value resolves to that column's default. `updateAppearance` in `actions/theme.ts` is the only writer. It refuses a value outside the list.
+
+`app/layout.tsx` reads the three fields from the session. The `jwt` callback in `auth.ts` copies them from the user row. Signed-in people switch `viewMode` from the footer. **Appearance** edits `lightTheme` and `darkTheme`. The footer sets the `dark` class and `data-mode` before `updateAppearance` responds. **Appearance** updates its selected id before that call responds. Both write the saved value onto the session. A rejected save restores the previous value. With no session the footer control is absent, and the page stays dark.
