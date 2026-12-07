@@ -238,6 +238,13 @@ export function plannedSummaryIndex(
   return index;
 }
 
+export function unplannedSummaryIncluded(
+  selectedIds: readonly number[],
+  summaryVerseId: number | null,
+): boolean {
+  return summaryVerseId !== null && selectedIds.includes(summaryVerseId);
+}
+
 export function isLatestFinishedReview(
   reviews: readonly { readonly id: number; readonly reviewedAt: number | null }[],
   summaryId: number,

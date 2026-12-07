@@ -168,7 +168,10 @@ const ReviewSession = ({
   }
 
   if (view.kind === 'summary') {
-    const nextIndex = view.fromResume && startIndex < verses.length ? startIndex : position + 1;
+    const nextIndex =
+      view.fromResume && startIndex !== position && startIndex < verses.length
+        ? startIndex
+        : position + 1;
     const last = nextIndex >= verses.length;
     const forwardLabel = last ? 'End review' : 'Next verse';
     return (

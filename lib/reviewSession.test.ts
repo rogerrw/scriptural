@@ -5,6 +5,7 @@ import {
   hideOffset,
   openReviewSession,
   isLatestFinishedReview,
+  unplannedSummaryIncluded,
   parseReviewSessionRequest,
   parseSummaryReviewId,
   plannedSummaryIndex,
@@ -135,6 +136,12 @@ test('the summary query is the review row just finished', () => {
     ),
     2,
   );
+});
+
+test('a verse set summary reopens when that verse is in the set walk', () => {
+  assert.equal(unplannedSummaryIncluded([16, 17, 18], 16), true);
+  assert.equal(unplannedSummaryIncluded([16, 17, 18], 20), false);
+  assert.equal(unplannedSummaryIncluded([16, 17, 18], null), false);
 });
 
 test('an unplanned summary is the latest finished review', () => {

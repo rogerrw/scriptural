@@ -11,8 +11,8 @@ import { accountTimeZone } from '@/lib/reviewSettings';
 import {
   chooseReviewSession,
   emptyReviewSession,
-  isLatestFinishedReview,
   plannedSummaryIndex,
+  unplannedSummaryIncluded,
   verseReference,
   type EmptyReviewSession,
   type FinishedVerse,
@@ -44,8 +44,8 @@ const PASSAGE = {
 } as const;
 
 type Remaining =
-  | { readonly verses: readonly ReviewSessionVerse[] }
-  | { readonly empty: EmptyReviewSession };
+  | { readonly verses: readonly ReviewSessionVerse[]; readonly selectedIds: readonly number[] }
+  | { readonly empty: EmptyReviewSession; readonly selectedIds: readonly number[] };
 
 type Passage = {
   id: number;
@@ -158,7 +158,7 @@ function withResume(
   saved: SavedSummary | null,
   include: boolean,
 ): LoadedReviewSession {
-  if (!saved || !include || saved.sessionId !== result.sessionId) {
+  if (!saved || !include) {
     return { ...result, resume: null };
   }
   const present = result.verses.some((verse) => verse.reviewId === saved.reviewId);
@@ -322,33 +322,13 @@ export async function loadReviewSession(
           timeZone,
         });
 
-  const resumeLatest =
-    saved !== null &&
-    resumed !== null &&
-    saved.sessionId === resumed.id &&
-    isLatestFinishedReview(
-      resumed.userVerseReviews.map((review) => ({
-        id: review.id,
-        reviewedAt: review.reviewedAt?.getTime() ?? null,
-      })),
-      saved.reviewId,
-    );
+  const include = unplannedSummaryIncluded(remaining.selectedIds, saved?.verse.id ?? null);
+  const verses = ('verses' in remaining ? remaining.verses : []).filter(
+    (verse) => !include || verse.id !== saved?.verse.id,
+  );
 
-  if ('empty' in remaining) {
-    return finished.length > 0 && resumed
-      ? withResume(
-          {
-            status: 'ready',
-            sessionId: resumed.id,
-            startIndex: 0,
-            verses: [],
-            finished,
-            resume: null,
-          },
-          saved,
-          resumeLatest,
-        )
-      : remaining.empty;
+  if (verses.length === 0 && !include) {
+    return 'empty' in remaining ? remaining.empty : { status: 'no-verses' };
   }
 
   const sessionId = resumed
@@ -356,9 +336,9 @@ export async function loadReviewSession(
     : (await prisma.reviewSession.create({ data: { userId } })).id;
 
   return withResume(
-    { status: 'ready', sessionId, startIndex: 0, verses: remaining.verses, finished, resume: null },
+    { status: 'ready', sessionId, startIndex: 0, verses, finished, resume: null },
     saved,
-    resumeLatest && sessionId === saved?.sessionId,
+    include,
   );
 }
 
@@ -403,11 +383,18 @@ async function dueVerses(input: {
     finishedVerseIds,
   });
 
+  const selectedIds = verses
+    .filter((verse) => request.kind !== 'set' || verse.setIds.includes(request.setId))
+    .map((verse) => verse.id);
+
   if (chosen.length === 0) {
-    return { empty: emptyReviewSession({ verses, request, now, timeZone }) };
+    return { empty: emptyReviewSession({ verses, request, now, timeZone }), selectedIds };
   }
 
-  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)) };
+  return {
+    verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)),
+    selectedIds,
+  };
 }
 
 async function generateDailyReview(input: {
@@ -501,7 +488,7 @@ async function cardVerses(input: {
     },
   });
   if (!set || set.verses.length === 0) {
-    return { empty: { status: 'no-verses' } };
+    return { empty: { status: 'no-verses' }, selectedIds: [] };
   }
 
   const finished = new Set(finishedVerseIds);
@@ -516,11 +503,16 @@ async function cardVerses(input: {
     })),
     startId,
     reviewLimit,
-  }).filter((row) => !finished.has(row.id));
+  });
+  const selectedIds = chosen.map((row) => row.id);
+  const visible = chosen.filter((row) => !finished.has(row.id));
 
-  if (chosen.length === 0) {
-    return { empty: { status: 'no-verses' } };
+  if (visible.length === 0) {
+    return { empty: { status: 'no-verses' }, selectedIds };
   }
 
-  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)) };
+  return {
+    verses: visible.map((row) => reviewSessionVerse(row.passage, null, 0)),
+    selectedIds,
+  };
 }
