@@ -670,7 +670,6 @@ const VerseTyper = ({
   const punctuationTip = punctuationOn ? 'skip punctuation' : 'Require punctuation';
   const hiddenLabel = wordsHiddenLabel(difficulty);
   const hiddenColon = hiddenLabel.lastIndexOf(': ');
-  const hiddenLead = hiddenLabel.slice(0, hiddenColon + 1);
   const hiddenValue = hiddenLabel.slice(hiddenColon + 2);
 
   return (
@@ -685,7 +684,7 @@ const VerseTyper = ({
           </p>
           <div className="flex items-center gap-2">
             <p className={cn(metaClass, 'whitespace-nowrap text-xs')} aria-label="Words hidden">
-              {hiddenLead} <span className="text-primary">{hiddenValue}</span>
+              {'words hidden: '} <span className="text-primary">{hiddenValue}</span>
             </p>
             <TooltipProvider>
               <Tooltip>
@@ -838,7 +837,7 @@ const VerseTyper = ({
             aria-valuetext={`${queuePosition} of ${queueTotal}`}
           />
           <p className={cn(metaClass, 'mt-1 text-right text-xs')}>
-            ({queuePosition} of {queueTotal})
+            {queuePosition} / {queueTotal}
           </p>
         </div>
       </div>
