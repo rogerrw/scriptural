@@ -9,6 +9,7 @@ import { FormError } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
 import { Card, CardContent } from '@/component-library/card';
 import VerseTyper, { VerseTypedText } from '@/component-library/verseTyper';
+import ScoreRing from './ScoreRing';
 import {
   hideOffset,
   type FinishedVerse,
@@ -187,15 +188,17 @@ const ReviewSession = ({
           </div>
         </Card>
         <Card className="w-full border-none bg-card shadow-none">
-          <CardContent className="space-y-2 p-6 text-center font-mono">
-            <p>Grade {Math.round(view.summary.score.grade)}</p>
-            <p>Errors {view.summary.score.errorCount}</p>
-            <p>
-              Speed {Math.round(view.summary.score.cpm)} characters per minute (
-              {Math.round(view.summary.wpm)} words per minute)
-            </p>
-            <p>Mastery {Math.round(view.summary.mastery)}</p>
-            <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
+          <CardContent className="flex items-center gap-6 p-6 sm:gap-10 sm:p-8">
+            <ScoreRing score={view.summary.score.grade} />
+            <div className="min-w-0 flex-1 space-y-2 font-mono">
+              <p>Errors {view.summary.score.errorCount}</p>
+              <p>
+                Speed {Math.round(view.summary.score.cpm)} characters per minute (
+                {Math.round(view.summary.wpm)} words per minute)
+              </p>
+              <p>Mastery {Math.round(view.summary.mastery)}</p>
+              <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
+            </div>
           </CardContent>
         </Card>
         <div className="mt-auto flex items-center gap-4">

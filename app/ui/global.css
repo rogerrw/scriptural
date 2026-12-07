@@ -52,6 +52,10 @@ input[type='number']::-webkit-outer-spin-button {
     --chart-4: 42 68% 48%;
     --chart-5: 348 45% 44%;
     --radius: 0.5rem;
+    --score-high: 152 46% 26%;
+    --score-good: 152 34% 44%;
+    --score-mid: 42 68% 44%;
+    --score-low: 0 62% 45%;
     --heatmap-0: hsl(18 16% 88%);
     --heatmap-1: hsl(16 48% 78%);
     --heatmap-2: hsl(14 60% 58%);
@@ -83,6 +87,10 @@ input[type='number']::-webkit-outer-spin-button {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+    --score-high: 152 72% 28%;
+    --score-good: 152 48% 52%;
+    --score-mid: 42 78% 56%;
+    --score-low: 0 68% 58%;
     --heatmap-0: #1e293b;
     --heatmap-1: #0e4429;
     --heatmap-2: #006d32;
