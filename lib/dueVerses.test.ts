@@ -97,6 +97,54 @@ test('a saved verse with no due time is due', () => {
   assert.deepEqual(labels(dueReviewSession([saved])), ['John 3:16 ESV']);
 });
 
+test('a set review keeps a verse that is not due yet', () => {
+  const later = verse({
+    id: 1,
+    reference: 'John 3:16',
+    translation: 'ESV',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+    setIds: ['john'],
+  });
+  assert.deepEqual(
+    labels(
+      selectDueReviewSession({
+        verses: [later],
+        userId: ME,
+        now: NOW,
+        reviewLimit: 10,
+        setId: 'john',
+        dueOnly: false,
+      }),
+    ),
+    ['John 3:16 ESV'],
+  );
+});
+
+test('all verses ignores the due time and the review limit', () => {
+  const later = verse({
+    id: 1,
+    reference: 'John 1:1',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+  });
+  const sooner = verse({
+    id: 2,
+    reference: 'John 1:2',
+    nextReviewAt: new Date('2026-11-18T00:00:00-08:00'),
+  });
+  assert.deepEqual(
+    references(
+      selectDueReviewSession({
+        verses: [later, sooner],
+        userId: ME,
+        now: NOW,
+        reviewLimit: null,
+        dueOnly: false,
+      }),
+    ),
+    ['John 1:1', 'John 1:2'],
+  );
+});
+
 test('a verse due in the future is left out', () => {
   const later = verse({
     id: 1,

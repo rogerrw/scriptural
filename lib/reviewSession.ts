@@ -58,8 +58,8 @@ function resumeStoredSession(session: StoredReviewSession): ChosenReviewSession 
   };
 }
 
-// Header Daily Review is the open planned session. A set or card review is the
-// open unplanned session. Finishing one must not close the other.
+// Header Daily Review is the open planned session. A set, all-verses, or card
+// review is the open unplanned session. Finishing one must not close the other.
 export function chooseReviewSession(input: {
   readonly request: ReviewSessionRequest['kind'];
   readonly openPlannedSession: StoredReviewSession | null;
@@ -89,6 +89,7 @@ export function recordReviewSessionAttempts(input: {
 
 export type ReviewSessionRequest =
   | { readonly kind: 'due' }
+  | { readonly kind: 'all' }
   | { readonly kind: 'set'; readonly setId: string }
   | { readonly kind: 'card'; readonly setId: string; readonly startId: number };
 
@@ -177,7 +178,7 @@ function soonestDueAfter(
 
 export function emptyReviewSession(input: {
   readonly verses: readonly ReviewSessionCandidate[];
-  readonly request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' }>;
+  readonly request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' | 'all' }>;
   readonly now: Date;
   readonly timeZone: string;
 }): EmptyReviewSession {
@@ -275,6 +276,9 @@ export function parseReviewSessionRequest(params: {
   }
   if (setId !== undefined && setId.length > 0) {
     return { kind: 'set', setId };
+  }
+  if (single(params.all) === '1') {
+    return { kind: 'all' };
   }
   return { kind: 'due' };
 }

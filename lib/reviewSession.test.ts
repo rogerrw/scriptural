@@ -88,6 +88,7 @@ test('the card keyboard URL stays a card review', () => {
 
 test('a set name in the query is not a set review', () => {
   assert.deepEqual(parseReviewSessionRequest({ set: 'Hope' }), { kind: 'due' });
+  assert.deepEqual(parseReviewSessionRequest({ all: '1' }), { kind: 'all' });
 });
 
 test('the summary query is the review row just finished', () => {
@@ -165,6 +166,15 @@ function storedSession(
 test('a set review does not take an open Daily Review', () => {
   const choice = chooseReviewSession({
     request: 'set',
+    openPlannedSession: storedSession('daily', true),
+    openUnplannedSession: null,
+  });
+  assert.deepEqual(choice, { kind: 'start' });
+});
+
+test('all verses does not take an open Daily Review', () => {
+  const choice = chooseReviewSession({
+    request: 'all',
     openPlannedSession: storedSession('daily', true),
     openUnplannedSession: null,
   });

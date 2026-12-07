@@ -13,7 +13,7 @@ const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
       <h1 className="text-3xl font-bold">All verses</h1>
       <div className="flex flex-row gap-2">
         <Button asChild>
-          <Link href="/review" className="flex items-center gap-2">
+          <Link href="/review?all=1" className="flex items-center gap-2">
             <KeyboardIcon className="h-4 w-4" />
             Review
           </Link>

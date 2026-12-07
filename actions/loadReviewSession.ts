@@ -344,7 +344,7 @@ export async function loadReviewSession(
 
 async function dueVerses(input: {
   userId: string;
-  request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' }>;
+  request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' | 'all' }>;
   reviewLimit: number;
   finishedVerseIds: readonly number[];
   now: Date;
@@ -378,9 +378,10 @@ async function dueVerses(input: {
     verses,
     userId,
     now,
-    reviewLimit,
+    reviewLimit: request.kind === 'all' ? null : reviewLimit,
     setId: request.kind === 'set' ? request.setId : undefined,
     finishedVerseIds,
+    dueOnly: request.kind === 'due',
   });
 
   const selectedIds = verses
