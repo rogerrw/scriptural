@@ -36,6 +36,7 @@ const RecordAttemptSchema = z.object({
   translation: z.string().min(1).max(20),
   verseText: z.string().min(1).max(4000),
   keystrokes: z.array(KeystrokeSchema).min(1).max(8000),
+  sessionId: z.string().min(1).optional(),
 });
 
 type RecordedReview = {
@@ -190,16 +191,27 @@ export async function recordAttempt(
         return { error: 'The verse is not finished.' };
       }
 
-      const pending = saved
-        ? await tx.userVerseReview.findFirst({
-            where: {
-              userVerseId: saved.id,
-              reviewedAt: null,
-              reviewSession: { userId, endedAt: null, planned: true },
-            },
-            orderBy: { id: 'asc' },
+      const ownedSession = data.sessionId
+        ? await tx.reviewSession.findFirst({
+            where: { id: data.sessionId, userId, endedAt: null },
+            select: { id: true },
           })
         : null;
+      if (data.sessionId && !ownedSession) {
+        return { error: 'Review attempt could not be found.' };
+      }
+
+      const pending =
+        saved && !ownedSession
+          ? await tx.userVerseReview.findFirst({
+              where: {
+                userVerseId: saved.id,
+                reviewedAt: null,
+                reviewSession: { userId, endedAt: null, planned: true },
+              },
+              orderBy: { id: 'asc' },
+            })
+          : null;
 
       const [mean, best, account] = await Promise.all([
         tx.userVerseReview.aggregate({
@@ -264,17 +276,21 @@ export async function recordAttempt(
           },
         });
       } else {
-        const latest = await tx.reviewSession.findFirst({
-          where: { userId },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          select: { id: true, endedAt: true },
-        });
+        const latest = ownedSession
+          ? null
+          : await tx.reviewSession.findFirst({
+              where: { userId },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              select: { id: true, endedAt: true },
+            });
         const reviewSession = openReviewSession({
           latestSession: latest ? { ...latest, finishedVerseIds: [] } : null,
         });
-        const sessionId = reviewSession.resumed
-          ? reviewSession.sessionId
-          : (await tx.reviewSession.create({ data: { userId } })).id;
+        const sessionId =
+          ownedSession?.id ??
+          (reviewSession.resumed
+            ? reviewSession.sessionId
+            : (await tx.reviewSession.create({ data: { userId } })).id);
 
         const [attachment] = recordReviewSessionAttempts({
           sessionId,

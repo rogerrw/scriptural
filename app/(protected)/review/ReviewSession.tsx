@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { endReviewSession } from '@/actions/endReviewSession';
-import { gradePractice } from '@/actions/gradePractice';
 import { recordAttempt } from '@/actions/recordAttempt';
 import { FormError } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
@@ -16,15 +15,14 @@ import {
   type ResumedSummary,
   type ReviewSessionVerse,
 } from '@/lib/reviewSession';
-import { toWpm, type AttemptSummary, type FinishedAttempt, type Score } from '@/lib/typing';
+import type { AttemptSummary, FinishedAttempt } from '@/lib/typing';
 
 type Stage =
-  | { kind: 'typing'; pass: number }
+  | { kind: 'typing'; pass: number; reviewId: number | null }
   | {
       kind: 'summary';
       summary: AttemptSummary;
       typed: string;
-      practice: Score | null;
       pass: number;
       reviewId: number;
       fromResume: boolean;
@@ -65,13 +63,14 @@ function openingStage(
       kind: 'summary',
       summary: resume.summary,
       typed: resume.typed,
-      practice: null,
       pass: 0,
       reviewId,
       fromResume: true,
     };
   }
-  return startIndex >= verses.length ? { kind: 'ended' } : { kind: 'typing', pass: 0 };
+  return startIndex >= verses.length
+    ? { kind: 'ended' }
+    : { kind: 'typing', pass: 0, reviewId: null };
 }
 
 function mean(values: readonly number[]): number {
@@ -100,14 +99,12 @@ const ReviewSession = ({
   const [finished, setFinished] = useState<readonly FinishedVerse[]>(opening);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const [recorded, setRecorded] = useState<AttemptSummary | null>(resume?.summary ?? null);
-  const [recordedTyped, setRecordedTyped] = useState(resume?.typed ?? '');
   const queueChanged = seenQueue !== queue;
   const position = queueChanged ? startIndex : index;
   const view: Stage = queueChanged
     ? startIndex >= verses.length
       ? { kind: 'ended' }
-      : { kind: 'typing', pass: 0 }
+      : { kind: 'typing', pass: 0, reviewId: null }
     : stage;
   const shownFinished = queueChanged ? opening : finished;
   if (queueChanged) {
@@ -117,8 +114,6 @@ const ReviewSession = ({
     setFinished(opening);
     setError(undefined);
     setBusy(false);
-    setRecorded(null);
-    setRecordedTyped('');
   }
 
   const summaryReviewId = view.kind === 'summary' ? view.reviewId : null;
@@ -175,7 +170,6 @@ const ReviewSession = ({
     const nextIndex = view.fromResume && startIndex < verses.length ? startIndex : position + 1;
     const last = nextIndex >= verses.length;
     const forwardLabel = last ? 'End review' : 'Next verse';
-    const practice = view.practice;
     return (
       <div
         id="attempt-summary"
@@ -194,27 +188,12 @@ const ReviewSession = ({
         </Card>
         <Card className="w-full border-none bg-card shadow-none">
           <CardContent className="space-y-2 p-6 text-center font-mono">
-            {practice ? (
-              <>
-                <p>Practice</p>
-                <p>Grade {Math.round(practice.grade)}</p>
-                <p>Errors {practice.errorCount}</p>
-                <p>
-                  Speed {Math.round(practice.cpm)} characters per minute (
-                  {Math.round(toWpm(practice.cpm))} words per minute)
-                </p>
-                <p>Recorded grade {Math.round(view.summary.score.grade)}</p>
-              </>
-            ) : (
-              <>
-                <p>Grade {Math.round(view.summary.score.grade)}</p>
-                <p>Errors {view.summary.score.errorCount}</p>
-                <p>
-                  Speed {Math.round(view.summary.score.cpm)} characters per minute (
-                  {Math.round(view.summary.wpm)} words per minute)
-                </p>
-              </>
-            )}
+            <p>Grade {Math.round(view.summary.score.grade)}</p>
+            <p>Errors {view.summary.score.errorCount}</p>
+            <p>
+              Speed {Math.round(view.summary.score.cpm)} characters per minute (
+              {Math.round(view.summary.wpm)} words per minute)
+            </p>
             <p>Mastery {Math.round(view.summary.mastery)}</p>
             <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
           </CardContent>
@@ -225,10 +204,10 @@ const ReviewSession = ({
             variant="ghost"
             className="size-11 min-h-11 min-w-11 px-0"
             aria-label="Redo verse"
-            disabled={busy || verse.reviewId === null}
+            disabled={busy}
             onClick={() => {
               setError(undefined);
-              setStage({ kind: 'typing', pass: view.pass + 1 });
+              setStage({ kind: 'typing', pass: view.pass + 1, reviewId: view.reviewId });
             }}
           >
             <RotateCcw />
@@ -245,9 +224,7 @@ const ReviewSession = ({
                 return;
               }
               setIndex(nextIndex);
-              setRecorded(null);
-              setRecordedTyped('');
-              setStage({ kind: 'typing', pass: 0 });
+              setStage({ kind: 'typing', pass: 0, reviewId: null });
             }}
           >
             <ArrowRight />
@@ -276,50 +253,8 @@ const ReviewSession = ({
               ? { kind: 'insert' as const, char: keystroke.char, t: keystroke.t }
               : { kind: 'delete' as const, t: keystroke.t },
           );
-          if (view.pass > 0) {
-            if (verse.reviewId === null || recorded === null) {
-              setError('Invalid attempt');
-              return;
-            }
-            const reviewId = verse.reviewId;
-            setBusy(true);
-            setStage({
-              kind: 'summary',
-              summary: recorded,
-              typed: recordedTyped,
-              practice: null,
-              pass: view.pass,
-              reviewId,
-              fromResume: false,
-            });
-            void gradePractice({
-              reviewId,
-              verseText: verse.verseText,
-              keystrokes,
-            })
-              .then((result) => {
-                setBusy(false);
-                if ('error' in result) {
-                  setError(result.error);
-                  return;
-                }
-                setError(undefined);
-                setStage({
-                  kind: 'summary',
-                  summary: recorded,
-                  typed: attempt.typed,
-                  practice: result.score,
-                  pass: view.pass,
-                  reviewId,
-                  fromResume: false,
-                });
-              })
-              .catch(() => {
-                setBusy(false);
-                setError('Invalid attempt');
-              });
-            return;
-          }
+          const onShownSession = view.pass > 0 || verse.reviewId === null;
+          setBusy(true);
           void recordAttempt({
             attemptId: crypto.randomUUID(),
             book: verse.book,
@@ -328,36 +263,40 @@ const ReviewSession = ({
             translation: verse.translation,
             verseText: verse.verseText,
             keystrokes,
-          }).then((result) => {
-            if ('error' in result) {
-              setError(result.error);
-              return;
-            }
-            setError(undefined);
-            setRecorded(result.summary);
-            setRecordedTyped(attempt.typed);
-            setFinished((current) => [
-              ...current,
-              {
-                id: verse.id,
-                reviewId: verse.reviewId,
-                reference: verse.reference,
-                translation: verse.translation,
-                grade: result.summary.score.grade,
-                difficulty: result.summary.score.difficulty,
-                wpm: result.summary.wpm,
-              },
-            ]);
-            setStage({
-              kind: 'summary',
-              summary: result.summary,
-              typed: attempt.typed,
-              practice: null,
-              pass: 0,
-              reviewId: result.reviewId,
-              fromResume: false,
+            ...(onShownSession ? { sessionId } : {}),
+          })
+            .then((result) => {
+              setBusy(false);
+              if ('error' in result) {
+                setError(result.error);
+                return;
+              }
+              setError(undefined);
+              setFinished((current) => [
+                ...current,
+                {
+                  id: verse.id,
+                  reviewId: result.reviewId,
+                  reference: verse.reference,
+                  translation: verse.translation,
+                  grade: result.summary.score.grade,
+                  difficulty: result.summary.score.difficulty,
+                  wpm: result.summary.wpm,
+                },
+              ]);
+              setStage({
+                kind: 'summary',
+                summary: result.summary,
+                typed: attempt.typed,
+                pass: view.pass,
+                reviewId: result.reviewId,
+                fromResume: false,
+              });
+            })
+            .catch(() => {
+              setBusy(false);
+              setError('Invalid attempt');
             });
-          });
         }}
       />
     </div>
