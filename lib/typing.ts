@@ -317,7 +317,6 @@ export function toWpm(cpm: number): number {
 export type AttemptSummary = {
   score: Score;
   wpm: number;
-  mastery: number;
   globalCpm: number;
   translationCpm: number;
 };

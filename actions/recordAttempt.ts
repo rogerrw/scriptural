@@ -87,26 +87,13 @@ async function rememberAttempt(
 async function summaryFor(
   tx: Prisma.TransactionClient | PrismaClient,
   userId: string,
-  passage: { book: string; chapter: number; startingVerse: number },
   userVerseId: number,
   score: Score,
 ): Promise<AttemptSummary> {
-  const [global, mastery, latest] = await Promise.all([
+  const [global, latest] = await Promise.all([
     tx.userVerseReview.aggregate({
       where: { userVerse: { userId } },
       _avg: { cpm: true },
-    }),
-    tx.userVerseReview.aggregate({
-      where: {
-        userVerse: {
-          userId,
-          book: passage.book,
-          chapter: passage.chapter,
-          startingVerse: passage.startingVerse,
-          endingVerse: null,
-        },
-      },
-      _max: { grade: true },
     }),
     tx.userVerseReview.findFirst({
       where: { userVerseId, reviewedAt: { not: null } },
@@ -118,7 +105,6 @@ async function summaryFor(
   return {
     score,
     wpm: toWpm(score.cpm),
-    mastery: mastery._max.grade ?? score.grade,
     globalCpm: global._avg.cpm ?? score.cpm,
     translationCpm: latest?.cpm ?? score.cpm,
   };
@@ -162,13 +148,7 @@ export async function recordAttempt(
         if (existing.userVerse.userId !== userId) {
           return { error: 'Invalid attempt' };
         }
-        const summary = await summaryFor(
-          tx,
-          userId,
-          existing.userVerse,
-          existing.userVerse.id,
-          toScore(existing),
-        );
+        const summary = await summaryFor(tx, userId, existing.userVerse.id, toScore(existing));
         return { summary, reviewId: existing.id };
       }
 
@@ -316,7 +296,7 @@ export async function recordAttempt(
 
       await rememberAttempt(tx, userVerse.id, score.grade, reviewedAt, timeZone);
 
-      const summary = await summaryFor(tx, userId, data, userVerse.id, score);
+      const summary = await summaryFor(tx, userId, userVerse.id, score);
       if (reviewId === null) {
         return { error: 'Invalid attempt' };
       }
@@ -335,13 +315,7 @@ export async function recordAttempt(
       if (!existing || existing.userVerse.userId !== userId) {
         return { error: 'Invalid attempt' };
       }
-      const summary = await summaryFor(
-        prisma,
-        userId,
-        existing.userVerse,
-        existing.userVerse.id,
-        toScore(existing),
-      );
+      const summary = await summaryFor(prisma, userId, existing.userVerse.id, toScore(existing));
       return { summary, reviewId: existing.id };
     }
     throw error;

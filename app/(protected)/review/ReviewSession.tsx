@@ -196,7 +196,6 @@ const ReviewSession = ({
                 Speed {Math.round(view.summary.score.cpm)} characters per minute (
                 {Math.round(view.summary.wpm)} words per minute)
               </p>
-              <p>Mastery {Math.round(view.summary.mastery)}</p>
               <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
             </div>
           </CardContent>

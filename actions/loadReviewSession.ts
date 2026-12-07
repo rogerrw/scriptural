@@ -208,22 +208,10 @@ async function savedSummary(userId: string, reviewId: number): Promise<SavedSumm
     cpm: review.cpm,
     difficulty: plannedDifficulty(review.difficulty),
   };
-  const [global, mastery, latest] = await Promise.all([
+  const [global, latest] = await Promise.all([
     prisma.userVerseReview.aggregate({
       where: { userVerse: { userId } },
       _avg: { cpm: true },
-    }),
-    prisma.userVerseReview.aggregate({
-      where: {
-        userVerse: {
-          userId,
-          book: passage.book,
-          chapter: passage.chapter,
-          startingVerse: passage.startingVerse,
-          endingVerse: null,
-        },
-      },
-      _max: { grade: true },
     }),
     prisma.userVerseReview.findFirst({
       where: { userVerseId: passage.id, reviewedAt: { not: null } },
@@ -239,7 +227,6 @@ async function savedSummary(userId: string, reviewId: number): Promise<SavedSumm
     summary: {
       score,
       wpm: toWpm(score.cpm),
-      mastery: mastery._max.grade ?? score.grade,
       globalCpm: global._avg.cpm ?? score.cpm,
       translationCpm: latest?.cpm ?? score.cpm,
     },
