@@ -11,15 +11,25 @@ import { accountTimeZone } from '@/lib/reviewSettings';
 import {
   chooseReviewSession,
   emptyReviewSession,
+  plannedSummaryIndex,
+  unplannedSummaryIncluded,
   verseReference,
   type EmptyReviewSession,
   type FinishedVerse,
   type LoadedReviewSession,
+  type ResumedSummary,
   type ReviewSessionRequest,
   type ReviewSessionVerse,
   type StoredReviewSession,
 } from '@/lib/reviewSession';
-import { toWpm, type Difficulty } from '@/lib/typing';
+import {
+  parseKeystrokes,
+  replayKeystrokes,
+  toWpm,
+  type AttemptSummary,
+  type Difficulty,
+  type Score,
+} from '@/lib/typing';
 
 const PASSAGE = {
   id: true,
@@ -34,8 +44,8 @@ const PASSAGE = {
 } as const;
 
 type Remaining =
-  | { readonly verses: readonly ReviewSessionVerse[] }
-  | { readonly empty: EmptyReviewSession };
+  | { readonly verses: readonly ReviewSessionVerse[]; readonly selectedIds: readonly number[] }
+  | { readonly empty: EmptyReviewSession; readonly selectedIds: readonly number[] };
 
 type Passage = {
   id: number;
@@ -135,8 +145,97 @@ function reviewSessionVerse(
   };
 }
 
+type SavedSummary = {
+  reviewId: number;
+  sessionId: string;
+  verse: ReviewSessionVerse;
+  summary: AttemptSummary;
+  typed: string;
+};
+
+function withResume(
+  result: Extract<LoadedReviewSession, { status: 'ready' }>,
+  saved: SavedSummary | null,
+  include: boolean,
+): LoadedReviewSession {
+  if (!saved || !include) {
+    return { ...result, resume: null };
+  }
+  const present = result.verses.some((verse) => verse.reviewId === saved.reviewId);
+  const verses = present ? result.verses : [saved.verse, ...result.verses];
+  const index = verses.findIndex((verse) => verse.reviewId === saved.reviewId);
+  if (index < 0) {
+    return { ...result, resume: null };
+  }
+  const resume: ResumedSummary = { index, summary: saved.summary, typed: saved.typed };
+  return { ...result, verses, resume };
+}
+
+async function savedSummary(userId: string, reviewId: number): Promise<SavedSummary | null> {
+  const review = await prisma.userVerseReview.findFirst({
+    where: {
+      id: reviewId,
+      reviewedAt: { not: null },
+      grade: { not: null },
+      cpm: { not: null },
+      reviewSession: { userId, endedAt: null },
+    },
+    select: {
+      id: true,
+      reviewSessionId: true,
+      grade: true,
+      errorCount: true,
+      elapsedMs: true,
+      cpm: true,
+      difficulty: true,
+      keystrokes: true,
+      userVerse: { select: PASSAGE },
+    },
+  });
+  if (!review || review.grade === null || review.cpm === null) {
+    return null;
+  }
+  const keystrokes = parseKeystrokes(review.keystrokes);
+  const finished = keystrokes ? replayKeystrokes(review.userVerse.verseText, keystrokes) : null;
+  if (!finished) {
+    return null;
+  }
+  const passage = review.userVerse;
+  const score: Score = {
+    grade: review.grade,
+    errorCount: review.errorCount ?? 0,
+    elapsedMs: review.elapsedMs ?? 0,
+    cpm: review.cpm,
+    difficulty: plannedDifficulty(review.difficulty),
+  };
+  const [global, latest] = await Promise.all([
+    prisma.userVerseReview.aggregate({
+      where: { userVerse: { userId } },
+      _avg: { cpm: true },
+    }),
+    prisma.userVerseReview.findFirst({
+      where: { userVerseId: passage.id, reviewedAt: { not: null } },
+      orderBy: [{ reviewedAt: 'desc' }, { id: 'desc' }],
+      select: { cpm: true },
+    }),
+  ]);
+  return {
+    reviewId: review.id,
+    sessionId: review.reviewSessionId,
+    verse: reviewSessionVerse(passage, review.id, score.difficulty),
+    typed: finished.typed,
+    summary: {
+      score,
+      wpm: toWpm(score.cpm),
+      globalCpm: global._avg.cpm ?? score.cpm,
+      translationCpm: latest?.cpm ?? score.cpm,
+    },
+  };
+}
+
 export async function loadReviewSession(
   request: ReviewSessionRequest,
+  summaryId: number | null = null,
 ): Promise<LoadedReviewSession> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -154,6 +253,7 @@ export async function loadReviewSession(
 
   const now = new Date();
   const timeZone = accountTimeZone(account.timezone);
+  const saved = summaryId === null ? null : await savedSummary(userId, summaryId);
 
   const openSessions = await prisma.reviewSession.findMany({
     where: { userId, endedAt: null },
@@ -172,15 +272,30 @@ export async function loadReviewSession(
     if (choice.kind === 'resume' && openPlanned) {
       const planned = openPlanned.userVerseReviews;
       const startIndex = planned.findIndex((review) => review.reviewedAt === null);
-      return {
-        status: 'ready',
-        sessionId: openPlanned.id,
-        startIndex: startIndex === -1 ? planned.length : startIndex,
-        verses: planned.map((review) =>
-          reviewSessionVerse(review.userVerse, review.id, plannedDifficulty(review.difficulty)),
-        ),
-        finished: finishedVerses(openPlanned),
-      };
+      const summaryIndex =
+        saved === null
+          ? null
+          : plannedSummaryIndex(
+              planned.map((review) => ({
+                id: review.id,
+                reviewed: review.reviewedAt !== null,
+              })),
+              saved.reviewId,
+            );
+      return withResume(
+        {
+          status: 'ready',
+          sessionId: openPlanned.id,
+          startIndex: startIndex === -1 ? planned.length : startIndex,
+          verses: planned.map((review) =>
+            reviewSessionVerse(review.userVerse, review.id, plannedDifficulty(review.difficulty)),
+          ),
+          finished: finishedVerses(openPlanned),
+          resume: null,
+        },
+        saved,
+        summaryIndex !== null,
+      );
     }
     return generateDailyReview({ userId, reviewLimit: account.reviewLimit, now });
   }
@@ -207,22 +322,36 @@ export async function loadReviewSession(
           timeZone,
         });
 
-  if ('empty' in remaining) {
-    return finished.length > 0 && resumed
-      ? { status: 'ready', sessionId: resumed.id, startIndex: 0, verses: [], finished }
-      : remaining.empty;
+  const include = unplannedSummaryIncluded(remaining.selectedIds, saved?.verse.id ?? null);
+  const verses = ('verses' in remaining ? remaining.verses : []).filter(
+    (verse) => !include || verse.id !== saved?.verse.id,
+  );
+
+  if (verses.length === 0 && !include) {
+    return 'empty' in remaining ? remaining.empty : { status: 'no-verses' };
+  }
+
+  if (request.kind === 'continue') {
+    await prisma.reviewSession.updateMany({
+      where: { userId, endedAt: null, planned: false },
+      data: { endedAt: now },
+    });
   }
 
   const sessionId = resumed
     ? resumed.id
     : (await prisma.reviewSession.create({ data: { userId } })).id;
 
-  return { status: 'ready', sessionId, startIndex: 0, verses: remaining.verses, finished };
+  return withResume(
+    { status: 'ready', sessionId, startIndex: 0, verses, finished, resume: null },
+    saved,
+    include,
+  );
 }
 
 async function dueVerses(input: {
   userId: string;
-  request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' }>;
+  request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' | 'all' | 'continue' }>;
   reviewLimit: number;
   finishedVerseIds: readonly number[];
   now: Date;
@@ -256,16 +385,25 @@ async function dueVerses(input: {
     verses,
     userId,
     now,
-    reviewLimit,
+    reviewLimit: request.kind === 'all' || request.kind === 'continue' ? null : reviewLimit,
     setId: request.kind === 'set' ? request.setId : undefined,
-    finishedVerseIds,
+    finishedVerseIds: request.kind === 'continue' ? [] : finishedVerseIds,
+    dueOnly: request.kind === 'due',
+    order: request.kind === 'continue' ? 'nextDue' : 'session',
   });
 
+  const selectedIds = verses
+    .filter((verse) => request.kind !== 'set' || verse.setIds.includes(request.setId))
+    .map((verse) => verse.id);
+
   if (chosen.length === 0) {
-    return { empty: emptyReviewSession({ verses, request, now, timeZone }) };
+    return { empty: emptyReviewSession({ verses, request, now, timeZone }), selectedIds };
   }
 
-  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)) };
+  return {
+    verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)),
+    selectedIds,
+  };
 }
 
 async function generateDailyReview(input: {
@@ -340,6 +478,7 @@ async function generateDailyReview(input: {
       return reviewSessionVerse(row, review.id, plannedDifficulty(review.difficulty));
     }),
     finished: [],
+    resume: null,
   };
 }
 
@@ -358,7 +497,7 @@ async function cardVerses(input: {
     },
   });
   if (!set || set.verses.length === 0) {
-    return { empty: { status: 'no-verses' } };
+    return { empty: { status: 'no-verses' }, selectedIds: [] };
   }
 
   const finished = new Set(finishedVerseIds);
@@ -373,11 +512,16 @@ async function cardVerses(input: {
     })),
     startId,
     reviewLimit,
-  }).filter((row) => !finished.has(row.id));
+  });
+  const selectedIds = chosen.map((row) => row.id);
+  const visible = chosen.filter((row) => !finished.has(row.id));
 
-  if (chosen.length === 0) {
-    return { empty: { status: 'no-verses' } };
+  if (visible.length === 0) {
+    return { empty: { status: 'no-verses' }, selectedIds };
   }
 
-  return { verses: chosen.map((row) => reviewSessionVerse(row.passage, null, 0)) };
+  return {
+    verses: visible.map((row) => reviewSessionVerse(row.passage, null, 0)),
+    selectedIds,
+  };
 }

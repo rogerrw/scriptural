@@ -1,4 +1,4 @@
-import type { Difficulty } from '@/lib/typing';
+import type { AttemptSummary, Difficulty } from '@/lib/typing';
 
 export type LatestSession = {
   readonly id: string;
@@ -58,13 +58,18 @@ function resumeStoredSession(session: StoredReviewSession): ChosenReviewSession 
   };
 }
 
-// Header Daily Review is the open planned session. A set or card review is the
-// open unplanned session. Finishing one must not close the other.
+// Header Daily Review is the open planned session. A set, all-verses, or card
+// review is the open unplanned session. Continue starts a new session and does
+// not resume either one. Finishing a set or Daily Review must not close the other.
 export function chooseReviewSession(input: {
   readonly request: ReviewSessionRequest['kind'];
   readonly openPlannedSession: StoredReviewSession | null;
   readonly openUnplannedSession: StoredReviewSession | null;
 }): ChosenReviewSession {
+  if (input.request === 'continue') {
+    return { kind: 'start' };
+  }
+
   if (input.request === 'due') {
     const planned = input.openPlannedSession;
     if (planned !== null && planned.endedAt === null) {
@@ -89,6 +94,8 @@ export function recordReviewSessionAttempts(input: {
 
 export type ReviewSessionRequest =
   | { readonly kind: 'due' }
+  | { readonly kind: 'all' }
+  | { readonly kind: 'continue' }
   | { readonly kind: 'set'; readonly setId: string }
   | { readonly kind: 'card'; readonly setId: string; readonly startId: number };
 
@@ -104,6 +111,20 @@ export type ReviewSessionVerse = {
   readonly difficulty: Difficulty;
 };
 
+export function hideOffset(verses: readonly { readonly id: number }[], position: number): number {
+  const current = verses[position];
+  if (current === undefined) {
+    return 0;
+  }
+  let count = 0;
+  for (let index = 0; index < position; index += 1) {
+    if (verses[index]?.id === current.id) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export type FinishedVerse = {
   readonly id: number;
   readonly reviewId: number | null;
@@ -112,6 +133,12 @@ export type FinishedVerse = {
   readonly grade: number;
   readonly difficulty: number;
   readonly wpm: number;
+};
+
+export type ResumedSummary = {
+  readonly index: number;
+  readonly summary: AttemptSummary;
+  readonly typed: string;
 };
 
 export type LoadedReviewSession =
@@ -123,6 +150,7 @@ export type LoadedReviewSession =
       readonly startIndex: number;
       readonly verses: readonly ReviewSessionVerse[];
       readonly finished: readonly FinishedVerse[];
+      readonly resume: ResumedSummary | null;
     };
 
 export type ReviewSessionCandidate = {
@@ -156,7 +184,7 @@ function soonestDueAfter(
 
 export function emptyReviewSession(input: {
   readonly verses: readonly ReviewSessionCandidate[];
-  readonly request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' }>;
+  readonly request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' | 'all' | 'continue' }>;
   readonly now: Date;
   readonly timeZone: string;
 }): EmptyReviewSession {
@@ -194,6 +222,56 @@ function single(value: string | string[] | undefined): string | undefined {
   return value;
 }
 
+export function parseSummaryReviewId(params: {
+  readonly [key: string]: string | string[] | undefined;
+}): number | null {
+  const summary = Number(single(params.summary));
+  if (!Number.isInteger(summary) || summary <= 0) {
+    return null;
+  }
+  return summary;
+}
+
+// A summary query names one finished row in the open plan. Earlier rows can
+// still be open when the same verse appears twice and the later row was typed.
+export function plannedSummaryIndex(
+  reviews: readonly { readonly id: number; readonly reviewed: boolean }[],
+  summaryId: number,
+): number | null {
+  const index = reviews.findIndex((review) => review.id === summaryId);
+  if (index < 0 || !reviews[index]?.reviewed) {
+    return null;
+  }
+  return index;
+}
+
+export function unplannedSummaryIncluded(
+  selectedIds: readonly number[],
+  summaryVerseId: number | null,
+): boolean {
+  return summaryVerseId !== null && selectedIds.includes(summaryVerseId);
+}
+
+export function isLatestFinishedReview(
+  reviews: readonly { readonly id: number; readonly reviewedAt: number | null }[],
+  summaryId: number,
+): boolean {
+  let latest: { id: number; reviewedAt: number } | null = null;
+  for (const review of reviews) {
+    if (review.reviewedAt === null) {
+      continue;
+    }
+    if (
+      latest === null ||
+      review.reviewedAt > latest.reviewedAt ||
+      (review.reviewedAt === latest.reviewedAt && review.id > latest.id)
+    ) {
+      latest = { id: review.id, reviewedAt: review.reviewedAt };
+    }
+  }
+  return latest !== null && latest.id === summaryId;
+}
+
 export function parseReviewSessionRequest(params: {
   readonly [key: string]: string | string[] | undefined;
 }): ReviewSessionRequest {
@@ -204,6 +282,12 @@ export function parseReviewSessionRequest(params: {
   }
   if (setId !== undefined && setId.length > 0) {
     return { kind: 'set', setId };
+  }
+  if (single(params.continue) === '1') {
+    return { kind: 'continue' };
+  }
+  if (single(params.all) === '1') {
+    return { kind: 'all' };
   }
   return { kind: 'due' };
 }

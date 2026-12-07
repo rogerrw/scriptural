@@ -1,20 +1,21 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Asterisk, RotateCw } from 'lucide-react';
+import { Asterisk } from 'lucide-react';
 import { Input } from '../input';
 import { Toggle } from '../toggle';
 import { Card } from '../card';
 import { Progress } from '../progress';
 import { ScrollArea } from '../scroll-area';
-import { Button } from '../button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
 import { cn } from '@/lib/utils';
+import { updatePunctuationRequired } from '@/actions/punctuation';
 import {
   applyKeystroke,
   charMatches,
   fillPendingPunctuation,
   passageTokens,
   startAttempt,
+  wordsHiddenLabel,
   type Attempt,
   type Difficulty,
   type FinishedAttempt,
@@ -30,6 +31,8 @@ type VerseTyperProps = {
   queuePosition: number;
   queueTotal: number;
   difficulty: Difficulty;
+  hideOffset: number;
+  punctuationRequired: boolean;
   onComplete?: (attempt: FinishedAttempt) => void;
 };
 
@@ -123,9 +126,13 @@ function wordRejected(
   return rejected !== null && rejected.start === tokenStart && rejected.end === tokenEnd;
 }
 
-function hiddenWordStarts(verseText: string, difficulty: Difficulty): Set<number> {
+function hiddenWordStarts(
+  verseText: string,
+  difficulty: Difficulty,
+  hideOffset: number,
+): Set<number> {
   const starts = new Set<number>();
-  for (const token of passageTokens(verseText, difficulty)) {
+  for (const token of passageTokens(verseText, difficulty, hideOffset)) {
     if (token.kind === 'word' && token.hidden) {
       starts.add(token.start);
     }
@@ -160,6 +167,7 @@ function Passage({
   verseText,
   typed,
   difficulty,
+  hideOffset,
   revealed,
   rejectedWord,
   focused,
@@ -168,13 +176,14 @@ function Passage({
   verseText: string;
   typed: string;
   difficulty: Difficulty;
+  hideOffset: number;
   revealed: boolean;
   rejectedWord: RejectedWord | null;
   focused: boolean;
   slots: React.MutableRefObject<Map<number, HTMLElement>>;
 }) {
-  const groups = tokenGroups(passageTokens(verseText, revealed ? 0 : difficulty));
-  const revealedStarts = revealed ? hiddenWordStarts(verseText, difficulty) : null;
+  const groups = tokenGroups(passageTokens(verseText, revealed ? 0 : difficulty, hideOffset));
+  const revealedStarts = revealed ? hiddenWordStarts(verseText, difficulty, hideOffset) : null;
   const tierFive = difficulty === 5 && !revealed;
   const finished = typed.length >= verseText.length;
 
@@ -398,12 +407,15 @@ function scrollCaretIntoBand(slot: HTMLElement) {
   if (!(viewport instanceof HTMLElement) || viewport.scrollHeight <= viewport.clientHeight) {
     return;
   }
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
   const slotBox = slot.getBoundingClientRect();
   const parentBox = viewport.getBoundingClientRect();
+  const bandTop = parentBox.top + viewport.clientHeight * 0.25;
+  const bandBottom = parentBox.top + viewport.clientHeight * 0.75;
+  if (slotBox.top >= bandTop && slotBox.bottom <= bandBottom) {
+    return;
+  }
   const top = viewport.scrollTop + (slotBox.top - parentBox.top) - viewport.clientHeight * 0.475;
-  viewport.scrollTo({ top, behavior });
+  viewport.scrollTo({ top, behavior: 'auto' });
 }
 
 export function VerseTypedText({
@@ -419,13 +431,14 @@ export function VerseTypedText({
   return (
     <div
       id="verse-display"
-      className="flex flex-wrap items-end justify-center gap-x-3 gap-y-8 font-mono text-4xl"
+      className="font-mono text-lg leading-relaxed md:text-xl"
       onClick={onClick}
     >
       <Passage
         verseText={verseText}
         typed={typed}
         difficulty={0}
+        hideOffset={0}
         revealed
         rejectedWord={null}
         focused={false}
@@ -450,16 +463,23 @@ const VerseTyper = ({
   queuePosition,
   queueTotal,
   difficulty,
+  hideOffset,
+  punctuationRequired,
   onComplete,
 }: VerseTyperProps) => {
   const [attempt, setAttempt] = useState<Attempt>(() => startAttempt(verseText));
   const [focused, setFocused] = useState(true);
   const [inView, setInView] = useState(true);
   const [overflows, setOverflows] = useState(false);
-  const [punctuationOn, setPunctuationOn] = useState(true);
+  const [punctuationOn, setPunctuationOn] = useState(punctuationRequired);
+  const [seenRequired, setSeenRequired] = useState(punctuationRequired);
+  if (punctuationRequired !== seenRequired) {
+    setSeenRequired(punctuationRequired);
+    setPunctuationOn(punctuationRequired);
+  }
   const [revealed, setRevealed] = useState(false);
   const [caretIdle, setCaretIdle] = useState(false);
-  const [timerStart, setTimerStart] = useState(() => Date.now());
+  const [timerStart] = useState(() => Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
@@ -556,7 +576,15 @@ const VerseTyper = ({
     scrollCaretIntoBand(slot);
     const frame = window.requestAnimationFrame(() => scrollCaretIntoBand(slot));
     return () => window.cancelAnimationFrame(frame);
-  }, [attempt.typed, attempt.rejectedWord, focused, revealed, difficulty, attempt.status]);
+  }, [
+    attempt.typed,
+    attempt.rejectedWord,
+    focused,
+    revealed,
+    difficulty,
+    hideOffset,
+    attempt.status,
+  ]);
 
   useEffect(() => {
     const input = inputRef.current;
@@ -617,19 +645,9 @@ const VerseTyper = ({
     inputRef.current?.focus();
   }
 
-  function restartVerse() {
-    finishedRef.current = false;
-    originRef.current = null;
-    lineTop.current = null;
-    setRevealed(false);
-    setAttempt(startAttempt(verseText));
-    setTimerStart(Date.now());
-    setElapsedSeconds(0);
-    resume();
-  }
-
   function changePunctuation(next: boolean) {
     setPunctuationOn(next);
+    void updatePunctuationRequired({ punctuationRequired: next });
     if (next) {
       return;
     }
@@ -652,8 +670,8 @@ const VerseTyper = ({
   const punctuationTip = punctuationOn ? 'skip punctuation' : 'Require punctuation';
 
   return (
-    <div className="-mx-8 flex h-full min-h-0 w-[calc(100%+4rem)] flex-col items-center px-4 md:mx-0 md:min-h-[calc(100dvh-11rem)] md:w-full md:px-0">
-      <div className="flex w-full max-w-3xl flex-col md:my-auto md:py-8">
+    <div className="-mx-8 flex min-h-full w-[calc(100%+4rem)] flex-col items-center justify-center px-4 md:mx-0 md:w-full md:px-0">
+      <div className="flex w-full max-w-3xl flex-col">
         <div className="mb-3 flex w-full items-center justify-between gap-2">
           <p
             className="font-mono text-xs tabular-nums text-muted-foreground dark:text-gray-400"
@@ -679,6 +697,10 @@ const VerseTyper = ({
                 <TooltipContent side="top">{punctuationTip}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
+            <p className={cn(metaClass, 'whitespace-nowrap text-xs')} aria-label="Words hidden">
+              {'words hidden: '}{' '}
+              <span className="text-primary">{wordsHiddenLabel(difficulty)}</span>
+            </p>
             {difficulty > 0 ? (
               <button
                 type="button"
@@ -733,6 +755,7 @@ const VerseTyper = ({
                   verseText={verseText}
                   typed={attempt.typed}
                   difficulty={difficulty}
+                  hideOffset={hideOffset}
                   revealed={revealed}
                   rejectedWord={attempt.status === 'typing' ? attempt.rejectedWord : null}
                   focused={focused}
@@ -812,20 +835,8 @@ const VerseTyper = ({
             aria-valuetext={`${queuePosition} of ${queueTotal}`}
           />
           <p className={cn(metaClass, 'mt-1 text-right text-xs')}>
-            ({queuePosition} of {queueTotal})
+            {queuePosition} / {queueTotal}
           </p>
-        </div>
-        <div className="mt-3 flex items-center justify-center">
-          <Button
-            type="button"
-            variant="ghost"
-            className="size-10 px-0 text-muted-foreground hover:text-foreground"
-            aria-label="Restart verse"
-            onPointerDown={keepTypingFocus}
-            onClick={restartVerse}
-          >
-            <RotateCw />
-          </Button>
         </div>
       </div>
     </div>

@@ -27,7 +27,7 @@ The card follows the same quiet dark card language used on the home page and sea
 
 ## Content Inside the Card
 
-The card shows five lines. It drops **This translation**, because that line repeats **Speed**. It adds no new stats, deltas, badges, or accuracy percentages.
+The card shows the score ring and three lines. Errors, speed, and overall speed. It does not show a mastery score. It drops **This translation**, because that line repeats **Speed**. It adds no new stats, deltas, badges, or accuracy percentages.
 
 ### Header
 
@@ -37,15 +37,13 @@ The card shows five lines. It drops **This translation**, because that line repe
 
 ### Stats Body
 
-`CardContent` renders five stat lines in a vertical stack (`space-y-2`). Text stays left-aligned inside the card for fast scanning.
+`CardContent` renders three stat lines in a vertical stack (`space-y-2`). Text stays left-aligned inside the card for fast scanning.
 
-- `Grade {Math.round(view.summary.score.grade)}`
 - `Errors {view.summary.score.errorCount}`
 - `Speed {Math.round(view.summary.score.cpm)} characters per minute ({Math.round(view.summary.wpm)} words per minute)`
-- `Mastery {Math.round(view.summary.mastery)}`
 - `Overall speed {Math.round(view.summary.globalCpm)} characters per minute`
 
-A practice pass, after Redo, adds one line above the five. It reads `Practice`. The practice grade, errors, and speed replace those three lines. Mastery and overall speed stay the recorded values. The recorded grade stays on screen beside the practice grade, in `text-sm text-gray-400`, as `Recorded grade {n}`.
+The score ring shows the grade for this attempt. The card does not show a mastery score.
 
 ### Typed Passage
 

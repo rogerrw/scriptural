@@ -97,6 +97,98 @@ test('a saved verse with no due time is due', () => {
   assert.deepEqual(labels(dueReviewSession([saved])), ['John 3:16 ESV']);
 });
 
+test('a set review keeps a verse that is not due yet', () => {
+  const later = verse({
+    id: 1,
+    reference: 'John 3:16',
+    translation: 'ESV',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+    setIds: ['john'],
+  });
+  assert.deepEqual(
+    labels(
+      selectDueReviewSession({
+        verses: [later],
+        userId: ME,
+        now: NOW,
+        reviewLimit: 10,
+        setId: 'john',
+        dueOnly: false,
+      }),
+    ),
+    ['John 3:16 ESV'],
+  );
+});
+
+test('all verses ignores the due time and the review limit', () => {
+  const later = verse({
+    id: 1,
+    reference: 'John 1:1',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+  });
+  const sooner = verse({
+    id: 2,
+    reference: 'John 1:2',
+    nextReviewAt: new Date('2026-11-18T00:00:00-08:00'),
+  });
+  assert.deepEqual(
+    references(
+      selectDueReviewSession({
+        verses: [later, sooner],
+        userId: ME,
+        now: NOW,
+        reviewLimit: null,
+        dueOnly: false,
+      }),
+    ),
+    ['John 1:1', 'John 1:2'],
+  );
+});
+
+test('continue orders every verse by the next due time', () => {
+  const later = verse({
+    id: 3,
+    reference: 'John 1:3',
+    nextReviewAt: new Date('2026-11-18T00:00:00-08:00'),
+    mastery: 0,
+    reviewCount: 0,
+  });
+  const sooner = verse({
+    id: 2,
+    reference: 'John 1:2',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+    mastery: 100,
+    reviewCount: 1,
+  });
+  const sameTime = verse({
+    id: 4,
+    reference: 'John 1:4',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+    mastery: 0,
+    reviewCount: 0,
+  });
+  const unset = verse({
+    id: 1,
+    reference: 'John 1:1',
+    nextReviewAt: null,
+    mastery: 100,
+    reviewCount: 1,
+  });
+  assert.deepEqual(
+    references(
+      selectDueReviewSession({
+        verses: [later, sooner, sameTime, unset],
+        userId: ME,
+        now: NOW,
+        reviewLimit: null,
+        dueOnly: false,
+        order: 'nextDue',
+      }),
+    ),
+    ['John 1:1', 'John 1:2', 'John 1:4', 'John 1:3'],
+  );
+});
+
 test('a verse due in the future is left out', () => {
   const later = verse({
     id: 1,

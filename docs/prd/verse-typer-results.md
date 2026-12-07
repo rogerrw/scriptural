@@ -6,7 +6,7 @@ This document is a reference for what the review page shows after one verse is t
 
 `app/(protected)/review/ReviewSession.tsx` has three stages. `typing` mounts `VerseTyper`. `summary` renders `#attempt-summary`. `ended` renders `#review-session-summary`.
 
-The `summary` stage is a plain `div` with `fadein flex min-h-[70vh] w-full flex-col items-center gap-10 py-8`. There is no card. It prints the reference and the translation, then six lines. Grade. Errors. Speed, in characters per minute, with words per minute in parentheses. This translation, in characters per minute. Mastery. Overall speed, in characters per minute. `VerseTypedText` follows, then one `Button` labeled **Next**.
+The `summary` stage is a plain `div` with `fadein flex min-h-[70vh] w-full flex-col items-center gap-10 py-8`. There is no card. It prints the reference and the translation, then five lines. Grade. Errors. Speed, in characters per minute, with words per minute in parentheses. This translation, in characters per minute. Overall speed, in characters per minute. `VerseTypedText` follows, then one `Button` labeled **Next**.
 
 **Next** is the only control on that stage. It raises `index` by one when `position + 1 < verses.length`, and sets the `ended` stage otherwise. Nothing else moves the queue. There is no redo control anywhere in the review flow.
 The `ended` stage prints the number of verses finished, the average grade, and the words per minute for the review session, plus a `details` list of each finished verse and a **Back to home** link. An effect calls `endReviewSession(sessionId)` whenever the view becomes `ended`. `endReviewSession` sets `endedAt` on an open `ReviewSession` for that account.
@@ -15,7 +15,7 @@ The `ended` stage prints the number of verses finished, the average grade, and t
 
 **Speed** and the words per minute are `score.cpm` and `toWpm(score.cpm)` for the attempt just graded.
 
-**Mastery** is the maximum `grade` across every `UserVerseReview` for the same `book`, `chapter`, and `startingVerse` with a null `endingVerse`, across translations. The row just written is inside that aggregate, so mastery is never below the grade on screen.
+The summary does not show a mastery score. `highestScore` still stores the best grade for that verse and still orders review sessions.
 
 **Overall speed** is the average `cpm` across every review row for the account, and the row just written is inside that average too.
 **This translation** is `latest?.cpm`, the `cpm` of the newest finished review for the same `userVerseId`, ordered by `reviewedAt` descending then `id` descending. The row just written holds the newest `reviewedAt` and the highest `id`, so that query returns the attempt on screen. `translationCpm` equals `score.cpm` on every freshly recorded attempt, and the **This translation** line repeats the **Speed** line. The line only differs on the idempotent replay path, where it still returns the stored attempt's own `cpm`.
@@ -41,7 +41,7 @@ Either path then calls `rememberAttempt`, which sets `mostRecentScore`, `lastRev
 
 **R2.** The card header shows the reference and the translation for the verse just typed.
 
-**R3.** The card body shows five lines. Grade. Errors. Speed, in characters per minute, with words per minute in parentheses. Mastery. Overall speed, in characters per minute.
+**R3.** The card body shows the score ring and three lines. Errors. Speed, in characters per minute, with words per minute in parentheses. Overall speed, in characters per minute. It does not show a mastery score.
 
 **R4.** The card drops the **This translation** line. That line repeats the **Speed** line for the reason recorded in Current behavior. No number leaves the screen, so the summary fields already on the review page stay.
 
@@ -61,7 +61,7 @@ Either path then calls `rememberAttempt`, which sets `mostRecentScore`, `lastRev
 
 **R13.** A finished replay returns to the card. A read-only server action grades it. That action takes the user id from `auth()`, takes the finished row it is replaying and the keystrokes, scopes the row to that user, and returns a score without a write. It calls `gradeAttempt` with the baselines the recorded attempt used, which are the account mean `cpm` over finished reviews and the best grade for that passage, and with the `difficulty` stored on the recorded row. Those baselines did not move, because nothing was written.
 
-**R14.** The card after a replay shows the replay's grade, errors, and speed. Mastery and overall speed keep their recorded values, because no write moved them. The card names the pass a practice pass and keeps the recorded grade on screen next to it. Redo and Next stay available, and redo can run again.
+**R14.** The card after a replay shows the replay's grade, errors, and speed. Overall speed keeps its recorded value. The card names the pass a practice pass and keeps the recorded grade on screen next to it. Redo and Next stay available, and redo can run again.
 
 **R15.** Redo never ends the review session and never advances the queue. A replay that fails to grade leaves the recorded result on the card and shows the error in the message the `typing` stage uses today.
 **R16.** A reload during or after a replay loses the replay. The planned session resumes at the first row with no `reviewedAt`, which is the next verse, under the resume rule in [AGENTS.md](../../AGENTS.md). The recorded result stands.

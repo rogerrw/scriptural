@@ -36,6 +36,7 @@ const RecordAttemptSchema = z.object({
   translation: z.string().min(1).max(20),
   verseText: z.string().min(1).max(4000),
   keystrokes: z.array(KeystrokeSchema).min(1).max(8000),
+  sessionId: z.string().min(1).optional(),
 });
 
 type RecordedReview = {
@@ -86,26 +87,13 @@ async function rememberAttempt(
 async function summaryFor(
   tx: Prisma.TransactionClient | PrismaClient,
   userId: string,
-  passage: { book: string; chapter: number; startingVerse: number },
   userVerseId: number,
   score: Score,
 ): Promise<AttemptSummary> {
-  const [global, mastery, latest] = await Promise.all([
+  const [global, latest] = await Promise.all([
     tx.userVerseReview.aggregate({
       where: { userVerse: { userId } },
       _avg: { cpm: true },
-    }),
-    tx.userVerseReview.aggregate({
-      where: {
-        userVerse: {
-          userId,
-          book: passage.book,
-          chapter: passage.chapter,
-          startingVerse: passage.startingVerse,
-          endingVerse: null,
-        },
-      },
-      _max: { grade: true },
     }),
     tx.userVerseReview.findFirst({
       where: { userVerseId, reviewedAt: { not: null } },
@@ -117,7 +105,6 @@ async function summaryFor(
   return {
     score,
     wpm: toWpm(score.cpm),
-    mastery: mastery._max.grade ?? score.grade,
     globalCpm: global._avg.cpm ?? score.cpm,
     translationCpm: latest?.cpm ?? score.cpm,
   };
@@ -125,7 +112,7 @@ async function summaryFor(
 
 export async function recordAttempt(
   input: z.infer<typeof RecordAttemptSchema>,
-): Promise<{ summary: AttemptSummary } | { error: string }> {
+): Promise<{ summary: AttemptSummary; reviewId: number } | { error: string }> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {
@@ -161,14 +148,8 @@ export async function recordAttempt(
         if (existing.userVerse.userId !== userId) {
           return { error: 'Invalid attempt' };
         }
-        const summary = await summaryFor(
-          tx,
-          userId,
-          existing.userVerse,
-          existing.userVerse.id,
-          toScore(existing),
-        );
-        return { summary };
+        const summary = await summaryFor(tx, userId, existing.userVerse.id, toScore(existing));
+        return { summary, reviewId: existing.id };
       }
 
       const saved = await tx.userVerse.findFirst({
@@ -190,16 +171,27 @@ export async function recordAttempt(
         return { error: 'The verse is not finished.' };
       }
 
-      const pending = saved
-        ? await tx.userVerseReview.findFirst({
-            where: {
-              userVerseId: saved.id,
-              reviewedAt: null,
-              reviewSession: { userId, endedAt: null, planned: true },
-            },
-            orderBy: { id: 'asc' },
+      const ownedSession = data.sessionId
+        ? await tx.reviewSession.findFirst({
+            where: { id: data.sessionId, userId, endedAt: null },
+            select: { id: true },
           })
         : null;
+      if (data.sessionId && !ownedSession) {
+        return { error: 'Review attempt could not be found.' };
+      }
+
+      const pending =
+        saved && !ownedSession
+          ? await tx.userVerseReview.findFirst({
+              where: {
+                userVerseId: saved.id,
+                reviewedAt: null,
+                reviewSession: { userId, endedAt: null, planned: true },
+              },
+              orderBy: { id: 'asc' },
+            })
+          : null;
 
       const [mean, best, account] = await Promise.all([
         tx.userVerseReview.aggregate({
@@ -249,6 +241,7 @@ export async function recordAttempt(
       const reviewedAt = new Date();
       const timeZone = accountTimeZone(account?.timezone ?? null);
 
+      let reviewId = pending?.id ?? null;
       if (pending) {
         await tx.userVerseReview.update({
           where: { id: pending.id },
@@ -263,24 +256,28 @@ export async function recordAttempt(
           },
         });
       } else {
-        const latest = await tx.reviewSession.findFirst({
-          where: { userId },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          select: { id: true, endedAt: true },
-        });
+        const latest = ownedSession
+          ? null
+          : await tx.reviewSession.findFirst({
+              where: { userId },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              select: { id: true, endedAt: true },
+            });
         const reviewSession = openReviewSession({
           latestSession: latest ? { ...latest, finishedVerseIds: [] } : null,
         });
-        const sessionId = reviewSession.resumed
-          ? reviewSession.sessionId
-          : (await tx.reviewSession.create({ data: { userId } })).id;
+        const sessionId =
+          ownedSession?.id ??
+          (reviewSession.resumed
+            ? reviewSession.sessionId
+            : (await tx.reviewSession.create({ data: { userId } })).id);
 
         const [attachment] = recordReviewSessionAttempts({
           sessionId,
           verseIds: [userVerse.id],
         });
 
-        await tx.userVerseReview.create({
+        const created = await tx.userVerseReview.create({
           data: {
             attemptId: data.attemptId,
             userVerseId: attachment.userVerseId,
@@ -294,12 +291,16 @@ export async function recordAttempt(
             keystrokes: data.keystrokes,
           },
         });
+        reviewId = created.id;
       }
 
       await rememberAttempt(tx, userVerse.id, score.grade, reviewedAt, timeZone);
 
-      const summary = await summaryFor(tx, userId, data, userVerse.id, score);
-      return { summary };
+      const summary = await summaryFor(tx, userId, userVerse.id, score);
+      if (reviewId === null) {
+        return { error: 'Invalid attempt' };
+      }
+      return { summary, reviewId };
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -314,14 +315,8 @@ export async function recordAttempt(
       if (!existing || existing.userVerse.userId !== userId) {
         return { error: 'Invalid attempt' };
       }
-      const summary = await summaryFor(
-        prisma,
-        userId,
-        existing.userVerse,
-        existing.userVerse.id,
-        toScore(existing),
-      );
-      return { summary };
+      const summary = await summaryFor(prisma, userId, existing.userVerse.id, toScore(existing));
+      return { summary, reviewId: existing.id };
     }
     throw error;
   }

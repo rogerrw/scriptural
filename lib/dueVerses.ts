@@ -48,17 +48,28 @@ function byReviewSessionOrder(left: DueVerse, right: DueVerse): number {
   return byDueTime(left.nextReviewAt, right.nextReviewAt);
 }
 
+function byNextDue(left: DueVerse, right: DueVerse): number {
+  const due = byDueTime(left.nextReviewAt, right.nextReviewAt);
+  if (due !== 0) {
+    return due;
+  }
+  return left.id - right.id;
+}
+
 export function selectDueReviewSession<Verse extends DueVerse>(input: {
   readonly verses: readonly Verse[];
   readonly userId: string;
   readonly now: Date;
-  readonly reviewLimit: number;
+  readonly reviewLimit: number | null;
   readonly setId?: string;
   readonly finishedVerseIds?: readonly number[];
+  readonly dueOnly?: boolean;
+  readonly order?: 'session' | 'nextDue';
 }): readonly Verse[] {
   const finished = new Set(input.finishedVerseIds ?? []);
   const taken = new Set<number>();
   const candidates: Verse[] = [];
+  const dueOnly = input.dueOnly !== false;
 
   for (const verse of input.verses) {
     const belongs =
@@ -67,14 +78,18 @@ export function selectDueReviewSession<Verse extends DueVerse>(input: {
     if (!belongs || finished.has(verse.id) || taken.has(verse.id)) {
       continue;
     }
-    if (!isDue(verse.nextReviewAt, input.now)) {
+    if (dueOnly && !isDue(verse.nextReviewAt, input.now)) {
       continue;
     }
     taken.add(verse.id);
     candidates.push(verse);
   }
 
-  return candidates.sort(byReviewSessionOrder).slice(0, Math.max(0, input.reviewLimit));
+  const ordered = candidates.sort(input.order === 'nextDue' ? byNextDue : byReviewSessionOrder);
+  if (input.reviewLimit === null) {
+    return ordered;
+  }
+  return ordered.slice(0, Math.max(0, input.reviewLimit));
 }
 
 export type StoredVerse = {
