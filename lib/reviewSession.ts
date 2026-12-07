@@ -1,4 +1,4 @@
-import type { Difficulty } from '@/lib/typing';
+import type { AttemptSummary, Difficulty } from '@/lib/typing';
 
 export type LatestSession = {
   readonly id: string;
@@ -128,6 +128,12 @@ export type FinishedVerse = {
   readonly wpm: number;
 };
 
+export type ResumedSummary = {
+  readonly index: number;
+  readonly summary: AttemptSummary;
+  readonly typed: string;
+};
+
 export type LoadedReviewSession =
   | { readonly status: 'no-verses' }
   | { readonly status: 'nothing-due'; readonly soonestDue: string | null }
@@ -137,6 +143,7 @@ export type LoadedReviewSession =
       readonly startIndex: number;
       readonly verses: readonly ReviewSessionVerse[];
       readonly finished: readonly FinishedVerse[];
+      readonly resume: ResumedSummary | null;
     };
 
 export type ReviewSessionCandidate = {
@@ -206,6 +213,49 @@ function single(value: string | string[] | undefined): string | undefined {
     return value[0];
   }
   return value;
+}
+
+export function parseSummaryReviewId(params: {
+  readonly [key: string]: string | string[] | undefined;
+}): number | null {
+  const summary = Number(single(params.summary));
+  if (!Number.isInteger(summary) || summary <= 0) {
+    return null;
+  }
+  return summary;
+}
+
+// A summary query names one finished row in the open plan. Earlier rows can
+// still be open when the same verse appears twice and the later row was typed.
+export function plannedSummaryIndex(
+  reviews: readonly { readonly id: number; readonly reviewed: boolean }[],
+  summaryId: number,
+): number | null {
+  const index = reviews.findIndex((review) => review.id === summaryId);
+  if (index < 0 || !reviews[index]?.reviewed) {
+    return null;
+  }
+  return index;
+}
+
+export function isLatestFinishedReview(
+  reviews: readonly { readonly id: number; readonly reviewedAt: number | null }[],
+  summaryId: number,
+): boolean {
+  let latest: { id: number; reviewedAt: number } | null = null;
+  for (const review of reviews) {
+    if (review.reviewedAt === null) {
+      continue;
+    }
+    if (
+      latest === null ||
+      review.reviewedAt > latest.reviewedAt ||
+      (review.reviewedAt === latest.reviewedAt && review.id > latest.id)
+    ) {
+      latest = { id: review.id, reviewedAt: review.reviewedAt };
+    }
+  }
+  return latest !== null && latest.id === summaryId;
 }
 
 export function parseReviewSessionRequest(params: {

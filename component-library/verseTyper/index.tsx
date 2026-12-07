@@ -431,7 +431,7 @@ export function VerseTypedText({
   return (
     <div
       id="verse-display"
-      className="flex flex-wrap items-end justify-center gap-x-3 gap-y-8 font-mono text-4xl"
+      className="font-mono text-lg leading-relaxed md:text-xl"
       onClick={onClick}
     >
       <Passage
@@ -668,6 +668,10 @@ const VerseTyper = ({
   const idle = !focused;
   const hideOverlay = idle && inView;
   const punctuationTip = punctuationOn ? 'skip punctuation' : 'Require punctuation';
+  const hiddenLabel = wordsHiddenLabel(difficulty);
+  const hiddenColon = hiddenLabel.lastIndexOf(': ');
+  const hiddenLead = hiddenLabel.slice(0, hiddenColon + 1);
+  const hiddenValue = hiddenLabel.slice(hiddenColon + 2);
 
   return (
     <div className="-mx-8 flex min-h-full w-[calc(100%+4rem)] flex-col items-center justify-center px-4 md:mx-0 md:w-full md:px-0">
@@ -679,10 +683,10 @@ const VerseTyper = ({
           >
             {formatClock(elapsedSeconds)}
           </p>
-          <p className={cn(metaClass, 'text-xs')} aria-label="Words hidden">
-            {wordsHiddenLabel(difficulty)}
-          </p>
           <div className="flex items-center gap-2">
+            <p className={cn(metaClass, 'whitespace-nowrap text-xs')} aria-label="Words hidden">
+              {hiddenLead} <span className="text-primary">{hiddenValue}</span>
+            </p>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>

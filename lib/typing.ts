@@ -223,6 +223,33 @@ export function applyKeystroke(
   return fillPendingPunctuation(inserted, keystroke.t);
 }
 
+export function parseKeystrokes(value: unknown): readonly Keystroke[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const keystrokes: Keystroke[] = [];
+  for (const item of value) {
+    if (item === null || typeof item !== 'object') {
+      return null;
+    }
+    const row = item as { kind?: unknown; char?: unknown; t?: unknown };
+    const t = row.t;
+    if (typeof t !== 'number' || !Number.isInteger(t) || t < 0) {
+      return null;
+    }
+    if (row.kind === 'insert' && typeof row.char === 'string' && row.char.length === 1) {
+      keystrokes.push({ kind: 'insert', char: row.char, t });
+      continue;
+    }
+    if (row.kind === 'delete') {
+      keystrokes.push({ kind: 'delete', t });
+      continue;
+    }
+    return null;
+  }
+  return keystrokes;
+}
+
 export function replayKeystrokes(
   verseText: string,
   keystrokes: readonly Keystroke[],

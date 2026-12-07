@@ -12,6 +12,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "seed": "node ./app/api/fetch_verse/seed_mongodb.js",
+    "migrate": "prisma migrate deploy",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

@@ -8,9 +8,14 @@ import { gradePractice } from '@/actions/gradePractice';
 import { recordAttempt } from '@/actions/recordAttempt';
 import { FormError } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/component-library/card';
+import { Card, CardContent } from '@/component-library/card';
 import VerseTyper, { VerseTypedText } from '@/component-library/verseTyper';
-import { hideOffset, type FinishedVerse, type ReviewSessionVerse } from '@/lib/reviewSession';
+import {
+  hideOffset,
+  type FinishedVerse,
+  type ResumedSummary,
+  type ReviewSessionVerse,
+} from '@/lib/reviewSession';
 import { toWpm, type AttemptSummary, type FinishedAttempt, type Score } from '@/lib/typing';
 
 type Stage =
@@ -21,6 +26,8 @@ type Stage =
       typed: string;
       practice: Score | null;
       pass: number;
+      reviewId: number;
+      fromResume: boolean;
     }
   | { kind: 'ended' };
 
@@ -29,8 +36,43 @@ type ReviewSessionProps = {
   startIndex: number;
   verses: readonly ReviewSessionVerse[];
   finished: readonly FinishedVerse[];
+  resume: ResumedSummary | null;
   punctuationRequired: boolean;
 };
+
+function writeSummaryId(reviewId: number | null) {
+  const url = new URL(window.location.href);
+  if (reviewId === null) {
+    url.searchParams.delete('summary');
+  } else {
+    url.searchParams.set('summary', String(reviewId));
+  }
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (next !== current) {
+    window.history.replaceState(window.history.state, '', next);
+  }
+}
+
+function openingStage(
+  startIndex: number,
+  verses: readonly ReviewSessionVerse[],
+  resume: ResumedSummary | null,
+): Stage {
+  const reviewId = resume === null ? null : verses[resume.index]?.reviewId;
+  if (resume !== null && reviewId != null) {
+    return {
+      kind: 'summary',
+      summary: resume.summary,
+      typed: resume.typed,
+      practice: null,
+      pass: 0,
+      reviewId,
+      fromResume: true,
+    };
+  }
+  return startIndex >= verses.length ? { kind: 'ended' } : { kind: 'typing', pass: 0 };
+}
 
 function mean(values: readonly number[]): number {
   if (values.length === 0) {
@@ -48,19 +90,18 @@ const ReviewSession = ({
   startIndex,
   verses,
   finished: opening,
+  resume,
   punctuationRequired,
 }: ReviewSessionProps) => {
   const queue = queueKey(verses);
   const [seenQueue, setSeenQueue] = useState(queue);
-  const [index, setIndex] = useState(startIndex);
-  const [stage, setStage] = useState<Stage>(() =>
-    startIndex >= verses.length ? { kind: 'ended' } : { kind: 'typing', pass: 0 },
-  );
+  const [index, setIndex] = useState(resume?.index ?? startIndex);
+  const [stage, setStage] = useState<Stage>(() => openingStage(startIndex, verses, resume));
   const [finished, setFinished] = useState<readonly FinishedVerse[]>(opening);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const [recorded, setRecorded] = useState<AttemptSummary | null>(null);
-  const [recordedTyped, setRecordedTyped] = useState('');
+  const [recorded, setRecorded] = useState<AttemptSummary | null>(resume?.summary ?? null);
+  const [recordedTyped, setRecordedTyped] = useState(resume?.typed ?? '');
   const queueChanged = seenQueue !== queue;
   const position = queueChanged ? startIndex : index;
   const view: Stage = queueChanged
@@ -79,6 +120,11 @@ const ReviewSession = ({
     setRecorded(null);
     setRecordedTyped('');
   }
+
+  const summaryReviewId = view.kind === 'summary' ? view.reviewId : null;
+  useEffect(() => {
+    writeSummaryId(summaryReviewId);
+  }, [summaryReviewId]);
 
   useEffect(() => {
     if (view.kind === 'ended') {
@@ -126,19 +172,28 @@ const ReviewSession = ({
   }
 
   if (view.kind === 'summary') {
-    const last = position + 1 >= verses.length;
+    const nextIndex = view.fromResume && startIndex < verses.length ? startIndex : position + 1;
+    const last = nextIndex >= verses.length;
     const forwardLabel = last ? 'End review' : 'Next verse';
     const practice = view.practice;
     return (
-      <div className="fadein mx-auto flex min-h-full w-full max-w-3xl flex-col items-center gap-8 py-8">
+      <div
+        id="attempt-summary"
+        className="fadein mx-auto flex min-h-full w-full max-w-3xl flex-col items-center gap-8 py-8"
+      >
         <FormError message={error} />
-        <Card id="attempt-summary" className="w-full border-none bg-card shadow-none">
-          <CardHeader className="text-center">
-            <CardTitle className="font-mono text-base font-normal">
+        <Card className="w-full rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300">
+          <div className="flex flex-col px-6 py-6 md:px-12 md:py-8">
+            <p className="shrink-0 text-center font-mono text-sm text-muted-foreground dark:text-gray-400">
               {verse.reference} {verse.translation}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-center font-mono">
+            </p>
+            <div className="mt-6 md:mt-8">
+              <VerseTypedText verseText={verse.verseText} typed={view.typed} />
+            </div>
+          </div>
+        </Card>
+        <Card className="w-full border-none bg-card shadow-none">
+          <CardContent className="space-y-2 p-6 text-center font-mono">
             {practice ? (
               <>
                 <p>Practice</p>
@@ -164,7 +219,6 @@ const ReviewSession = ({
             <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
           </CardContent>
         </Card>
-        <VerseTypedText verseText={verse.verseText} typed={view.typed} />
         <div className="mt-auto flex items-center gap-4">
           <Button
             type="button"
@@ -190,7 +244,7 @@ const ReviewSession = ({
                 setStage({ kind: 'ended' });
                 return;
               }
-              setIndex(position + 1);
+              setIndex(nextIndex);
               setRecorded(null);
               setRecordedTyped('');
               setStage({ kind: 'typing', pass: 0 });
@@ -227,6 +281,7 @@ const ReviewSession = ({
               setError('Invalid attempt');
               return;
             }
+            const reviewId = verse.reviewId;
             setBusy(true);
             setStage({
               kind: 'summary',
@@ -234,9 +289,11 @@ const ReviewSession = ({
               typed: recordedTyped,
               practice: null,
               pass: view.pass,
+              reviewId,
+              fromResume: false,
             });
             void gradePractice({
-              reviewId: verse.reviewId,
+              reviewId,
               verseText: verse.verseText,
               keystrokes,
             })
@@ -253,6 +310,8 @@ const ReviewSession = ({
                   typed: attempt.typed,
                   practice: result.score,
                   pass: view.pass,
+                  reviewId,
+                  fromResume: false,
                 });
               })
               .catch(() => {
@@ -295,6 +354,8 @@ const ReviewSession = ({
               typed: attempt.typed,
               practice: null,
               pass: 0,
+              reviewId: result.reviewId,
+              fromResume: false,
             });
           });
         }}

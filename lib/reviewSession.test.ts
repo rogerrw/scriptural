@@ -4,7 +4,10 @@ import {
   chooseReviewSession,
   hideOffset,
   openReviewSession,
+  isLatestFinishedReview,
   parseReviewSessionRequest,
+  parseSummaryReviewId,
+  plannedSummaryIndex,
   type StoredReviewSession,
 } from './reviewSession.ts';
 import { selectDueReviewSession, type DueVerse } from './dueVerses.ts';
@@ -84,6 +87,64 @@ test('the card keyboard URL stays a card review', () => {
 
 test('a set name in the query is not a set review', () => {
   assert.deepEqual(parseReviewSessionRequest({ set: 'Hope' }), { kind: 'due' });
+});
+
+test('the summary query is the review row just finished', () => {
+  assert.equal(parseSummaryReviewId({}), null);
+  assert.equal(parseSummaryReviewId({ summary: '0' }), null);
+  assert.equal(parseSummaryReviewId({ summary: '12' }), 12);
+  assert.equal(
+    plannedSummaryIndex(
+      [
+        { id: 4, reviewed: true },
+        { id: 5, reviewed: false },
+      ],
+      4,
+    ),
+    0,
+  );
+  assert.equal(
+    plannedSummaryIndex(
+      [
+        { id: 4, reviewed: true },
+        { id: 5, reviewed: false },
+      ],
+      5,
+    ),
+    null,
+  );
+  assert.equal(
+    plannedSummaryIndex(
+      [
+        { id: 4, reviewed: true },
+        { id: 5, reviewed: true },
+      ],
+      5,
+    ),
+    1,
+  );
+  assert.equal(plannedSummaryIndex([{ id: 4, reviewed: false }], 4), null);
+  assert.equal(
+    plannedSummaryIndex(
+      [
+        { id: 54, reviewed: true },
+        { id: 55, reviewed: false },
+        { id: 59, reviewed: true },
+      ],
+      59,
+    ),
+    2,
+  );
+});
+
+test('an unplanned summary is the latest finished review', () => {
+  const reviews = [
+    { id: 1, reviewedAt: 10 },
+    { id: 2, reviewedAt: 20 },
+    { id: 3, reviewedAt: null },
+  ];
+  assert.equal(isLatestFinishedReview(reviews, 2), true);
+  assert.equal(isLatestFinishedReview(reviews, 1), false);
 });
 
 function storedSession(

@@ -125,7 +125,7 @@ async function summaryFor(
 
 export async function recordAttempt(
   input: z.infer<typeof RecordAttemptSchema>,
-): Promise<{ summary: AttemptSummary } | { error: string }> {
+): Promise<{ summary: AttemptSummary; reviewId: number } | { error: string }> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {
@@ -168,7 +168,7 @@ export async function recordAttempt(
           existing.userVerse.id,
           toScore(existing),
         );
-        return { summary };
+        return { summary, reviewId: existing.id };
       }
 
       const saved = await tx.userVerse.findFirst({
@@ -249,6 +249,7 @@ export async function recordAttempt(
       const reviewedAt = new Date();
       const timeZone = accountTimeZone(account?.timezone ?? null);
 
+      let reviewId = pending?.id ?? null;
       if (pending) {
         await tx.userVerseReview.update({
           where: { id: pending.id },
@@ -280,7 +281,7 @@ export async function recordAttempt(
           verseIds: [userVerse.id],
         });
 
-        await tx.userVerseReview.create({
+        const created = await tx.userVerseReview.create({
           data: {
             attemptId: data.attemptId,
             userVerseId: attachment.userVerseId,
@@ -294,12 +295,16 @@ export async function recordAttempt(
             keystrokes: data.keystrokes,
           },
         });
+        reviewId = created.id;
       }
 
       await rememberAttempt(tx, userVerse.id, score.grade, reviewedAt, timeZone);
 
       const summary = await summaryFor(tx, userId, data, userVerse.id, score);
-      return { summary };
+      if (reviewId === null) {
+        return { error: 'Invalid attempt' };
+      }
+      return { summary, reviewId };
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -321,7 +326,7 @@ export async function recordAttempt(
         existing.userVerse.id,
         toScore(existing),
       );
-      return { summary };
+      return { summary, reviewId: existing.id };
     }
     throw error;
   }

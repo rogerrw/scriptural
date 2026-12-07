@@ -22,7 +22,7 @@ Header **Daily Review** writes those attempts as `UserVerseReview` rows with `re
 
 `nextReviewAt` in `lib/nextReviewAt.ts` delays the next review by 0, 1, 2, 4, 7, or 14 days from the grade just stored. A delay of one day or more falls at local midnight in the account timezone.
 
-Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from planned rows with no `reviewedAt`. A new session starts only after the latest session has ended.
+Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from planned rows with no `reviewedAt`. A `summary` query equal to the review row just finished reopens that verse's summary. The typed passage is rebuilt from the stored keystrokes. Leaving the summary removes the query. A new session starts only after the latest session has ended.
 
 **Review** on a verse set opens due verses in that set, capped at `reviewLimit`. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
 

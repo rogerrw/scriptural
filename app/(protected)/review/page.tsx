@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { loadReviewSession } from '@/actions/loadReviewSession';
-import { parseReviewSessionRequest } from '@/lib/reviewSession';
+import { parseReviewSessionRequest, parseSummaryReviewId } from '@/lib/reviewSession';
 import { punctuationRequired } from '@/lib/reviewSettings';
 import { auth } from '@/auth';
 import prisma from '@/prisma';
@@ -10,7 +10,11 @@ import ReviewSession from './ReviewSession';
 type SearchParams = { [key: string]: string | string[] | undefined };
 
 const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
-  const reviewSession = await loadReviewSession(parseReviewSessionRequest(await searchParams));
+  const params = await searchParams;
+  const reviewSession = await loadReviewSession(
+    parseReviewSessionRequest(params),
+    parseSummaryReviewId(params),
+  );
 
   const pane = (children: ReactNode) => (
     <div id="review-pane" className="h-full min-h-0 overflow-y-auto">
@@ -57,6 +61,7 @@ const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams
       startIndex={reviewSession.startIndex}
       verses={reviewSession.verses}
       finished={reviewSession.finished}
+      resume={reviewSession.resume}
       punctuationRequired={punctuationRequired(account?.punctuationRequired ?? null)}
     />,
   );
