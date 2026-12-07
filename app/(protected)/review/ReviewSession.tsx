@@ -155,9 +155,14 @@ const ReviewSession = ({
             ))}
           </ul>
         </details>
-        <Link href="/" className="mt-auto underline">
-          Back to home
-        </Link>
+        <div className="mt-auto flex flex-col items-center gap-4">
+          <Button asChild>
+            <Link href="/review?continue=1">Continue</Link>
+          </Button>
+          <Link href="/" className="underline">
+            Back to home
+          </Link>
+        </div>
       </div>
     );
   }

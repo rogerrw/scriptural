@@ -331,6 +331,13 @@ export async function loadReviewSession(
     return 'empty' in remaining ? remaining.empty : { status: 'no-verses' };
   }
 
+  if (request.kind === 'continue') {
+    await prisma.reviewSession.updateMany({
+      where: { userId, endedAt: null, planned: false },
+      data: { endedAt: now },
+    });
+  }
+
   const sessionId = resumed
     ? resumed.id
     : (await prisma.reviewSession.create({ data: { userId } })).id;
@@ -344,7 +351,7 @@ export async function loadReviewSession(
 
 async function dueVerses(input: {
   userId: string;
-  request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' | 'all' }>;
+  request: Extract<ReviewSessionRequest, { kind: 'due' | 'set' | 'all' | 'continue' }>;
   reviewLimit: number;
   finishedVerseIds: readonly number[];
   now: Date;
@@ -378,10 +385,11 @@ async function dueVerses(input: {
     verses,
     userId,
     now,
-    reviewLimit: request.kind === 'all' ? null : reviewLimit,
+    reviewLimit: request.kind === 'all' || request.kind === 'continue' ? null : reviewLimit,
     setId: request.kind === 'set' ? request.setId : undefined,
-    finishedVerseIds,
+    finishedVerseIds: request.kind === 'continue' ? [] : finishedVerseIds,
     dueOnly: request.kind === 'due',
+    order: request.kind === 'continue' ? 'nextDue' : 'session',
   });
 
   const selectedIds = verses

@@ -48,6 +48,14 @@ function byReviewSessionOrder(left: DueVerse, right: DueVerse): number {
   return byDueTime(left.nextReviewAt, right.nextReviewAt);
 }
 
+function byNextDue(left: DueVerse, right: DueVerse): number {
+  const due = byDueTime(left.nextReviewAt, right.nextReviewAt);
+  if (due !== 0) {
+    return due;
+  }
+  return left.id - right.id;
+}
+
 export function selectDueReviewSession<Verse extends DueVerse>(input: {
   readonly verses: readonly Verse[];
   readonly userId: string;
@@ -56,6 +64,7 @@ export function selectDueReviewSession<Verse extends DueVerse>(input: {
   readonly setId?: string;
   readonly finishedVerseIds?: readonly number[];
   readonly dueOnly?: boolean;
+  readonly order?: 'session' | 'nextDue';
 }): readonly Verse[] {
   const finished = new Set(input.finishedVerseIds ?? []);
   const taken = new Set<number>();
@@ -76,7 +85,7 @@ export function selectDueReviewSession<Verse extends DueVerse>(input: {
     candidates.push(verse);
   }
 
-  const ordered = candidates.sort(byReviewSessionOrder);
+  const ordered = candidates.sort(input.order === 'nextDue' ? byNextDue : byReviewSessionOrder);
   if (input.reviewLimit === null) {
     return ordered;
   }

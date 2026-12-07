@@ -24,7 +24,7 @@ Header **Daily Review** writes those attempts as `UserVerseReview` rows with `re
 
 Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from planned rows with no `reviewedAt`. A `summary` query equal to the review row just finished reopens that verse's summary. The typed passage is rebuilt from the stored keystrokes. Leaving the summary removes the query. A new session starts only after the latest session has ended.
 
-**Review** on a verse set opens that set's verses even when none are due, capped at `reviewLimit`. **Review** on All verses opens every verse for that user. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
+**Review** on a verse set opens that set's verses even when none are due, capped at `reviewLimit`. **Review** on All verses opens every verse for that user. **Continue** on the end screen opens every verse for that user, soonest `nextReviewAt` first, including verses that are not due. A null `nextReviewAt` sorts before any timestamp. Continue does not resume an open session. It ends any open unplanned session, then starts a new one. The open Daily Review plan stays open. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
 
 The home count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
 

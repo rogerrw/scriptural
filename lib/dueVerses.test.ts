@@ -145,6 +145,50 @@ test('all verses ignores the due time and the review limit', () => {
   );
 });
 
+test('continue orders every verse by the next due time', () => {
+  const later = verse({
+    id: 3,
+    reference: 'John 1:3',
+    nextReviewAt: new Date('2026-11-18T00:00:00-08:00'),
+    mastery: 0,
+    reviewCount: 0,
+  });
+  const sooner = verse({
+    id: 2,
+    reference: 'John 1:2',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+    mastery: 100,
+    reviewCount: 1,
+  });
+  const sameTime = verse({
+    id: 4,
+    reference: 'John 1:4',
+    nextReviewAt: new Date('2026-11-17T00:00:00-08:00'),
+    mastery: 0,
+    reviewCount: 0,
+  });
+  const unset = verse({
+    id: 1,
+    reference: 'John 1:1',
+    nextReviewAt: null,
+    mastery: 100,
+    reviewCount: 1,
+  });
+  assert.deepEqual(
+    references(
+      selectDueReviewSession({
+        verses: [later, sooner, sameTime, unset],
+        userId: ME,
+        now: NOW,
+        reviewLimit: null,
+        dueOnly: false,
+        order: 'nextDue',
+      }),
+    ),
+    ['John 1:1', 'John 1:2', 'John 1:4', 'John 1:3'],
+  );
+});
+
 test('a verse due in the future is left out', () => {
   const later = verse({
     id: 1,
