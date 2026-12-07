@@ -68,12 +68,12 @@ export function hideStride(tier: Difficulty): number | null {
 }
 
 const WORDS_HIDDEN: Record<Difficulty, string> = {
-  0: 'words hidden: None',
-  1: 'words hidden: 20%',
-  2: 'words hidden: 25%',
-  3: 'words hidden: 33%',
-  4: 'words hidden: 50%',
-  5: 'words hidden: 100%',
+  0: 'None',
+  1: '20%',
+  2: '25%',
+  3: '33%',
+  4: '50%',
+  5: '100%',
 };
 
 export function wordsHiddenLabel(tier: Difficulty): string {
