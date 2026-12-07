@@ -16,7 +16,7 @@ function typeEach(text: string, stepMs: number): Keystroke[] {
   return [...text].map((char, index) => ({ kind: 'insert' as const, char, t: index * stepMs }));
 }
 
-test('a clean verse at a steady pace scores 100 against the default speed', () => {
+test('a clean verse scores 100', () => {
   const verse = 'Jesus wept.';
   const finished = replayKeystrokes(verse, typeEach(verse, 100));
   assert.ok(finished);
@@ -28,7 +28,7 @@ test('a clean verse at a steady pace scores 100 against the default speed', () =
   assert.equal(score.grade, 100);
 });
 
-test('one corrected mistake at difficulty 5 scores 76.36', () => {
+test('one error in a two-word verse scores 75, whatever the pace or tier', () => {
   const verse = 'Jesus wept.';
   const keys: Keystroke[] = [
     ...typeEach('Jesus wepr', 100),
@@ -39,10 +39,11 @@ test('one corrected mistake at difficulty 5 scores 76.36', () => {
   const finished = replayKeystrokes(verse, keys);
   assert.ok(finished);
   assert.equal(finished.errorCount, 1);
-  assert.equal(finished.elapsedMs, 1200);
-  const score = gradeAttempt(finished, { meanCpm: 600, bestGrade: 100 });
-  assert.equal(score.difficulty, 5);
-  assert.ok(Math.abs(score.grade - 76.363636) < 0.001);
+  const fast = gradeAttempt(finished, { meanCpm: 600, bestGrade: 100 });
+  const slow = gradeAttempt(finished, { meanCpm: 50, bestGrade: 0 }, 5);
+  assert.equal(fast.grade, 75);
+  assert.equal(slow.grade, 75);
+  assert.equal(slow.difficulty, 5);
 });
 
 test('deleting a correct character counts and deleting a wrong one does not', () => {
@@ -60,27 +61,41 @@ test('a log that stops early does not finish', () => {
   assert.equal(replayKeystrokes('Jesus wept.', typeEach('Jesus', 50)), null);
 });
 
-test('a pre-selected difficulty tightens the time target', () => {
-  const finished = replayKeystrokes('Ab', [
-    { kind: 'insert', char: 'A', t: 0 },
-    { kind: 'insert', char: 'b', t: 400 },
-  ]);
-  assert.ok(finished);
-  const score = gradeAttempt(finished, { meanCpm: 250, bestGrade: null }, 5);
-  assert.equal(score.difficulty, 5);
-  assert.ok(Math.abs(score.grade - 95.555556) < 0.001);
+test('one error in a three-word verse costs one sixth of the score', () => {
+  let attempt: Attempt = startAttempt('In the beginning');
+  for (const char of 'In the beginnin') {
+    attempt = applyKeystroke(attempt, { kind: 'insert', char, t: 10 });
+  }
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'X', t: 20 });
+  attempt = applyKeystroke(attempt, { kind: 'delete', t: 30 });
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'g', t: 40 });
+  assert.equal(attempt.status, 'finished');
+  assert.equal(attempt.errorCount, 1);
+  if (attempt.status !== 'finished') {
+    return;
+  }
+  const score = gradeAttempt(attempt, { meanCpm: null, bestGrade: null });
+  assert.ok(Math.abs(score.grade - 500 / 6) < 0.001);
 });
 
-test('twice the target time zeroes only the speed portion', () => {
-  const verse = 'Ab';
-  const finished = replayKeystrokes(verse, [
+test('errors past the word count score 0, and a slow clean verse still scores 100', () => {
+  const clean = replayKeystrokes('Ab', [
     { kind: 'insert', char: 'A', t: 0 },
     { kind: 'insert', char: 'b', t: 60_000 },
   ]);
-  assert.ok(finished);
-  const score = gradeAttempt(finished, { meanCpm: 250, bestGrade: null });
-  assert.equal(score.errorCount, 0);
-  assert.equal(score.grade, 60);
+  assert.ok(clean);
+  assert.equal(gradeAttempt(clean, { meanCpm: 250, bestGrade: null }, 5).grade, 100);
+
+  let attempt: Attempt = startAttempt('Ab');
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'X', t: 0 });
+  attempt = applyKeystroke(attempt, { kind: 'delete', t: 10 });
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'Y', t: 20 });
+  attempt = applyKeystroke(attempt, { kind: 'delete', t: 30 });
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'A', t: 40 });
+  attempt = applyKeystroke(attempt, { kind: 'insert', char: 'b', t: 50 });
+  assert.equal(attempt.status, 'finished');
+  assert.ok(attempt.errorCount >= 1);
+  assert.equal(gradeAttempt(attempt, { meanCpm: null, bestGrade: null }).grade, 0);
 });
 
 test('a space inside a word is rejected and marks that word', () => {

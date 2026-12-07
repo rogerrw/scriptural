@@ -266,19 +266,28 @@ export function difficultyFor(mastery: number): Difficulty {
   return Math.min(5, Math.max(0, step)) as Difficulty;
 }
 
+function verseWordCount(verseText: string): number {
+  let count = 0;
+  let inWord = false;
+  for (const char of verseText) {
+    if (char === ' ') {
+      inWord = false;
+      continue;
+    }
+    if (!inWord) {
+      count += 1;
+      inWord = true;
+    }
+  }
+  return count;
+}
+
 /**
- * Calculates the score for a finished attempt. THe mathematical formula is:
+ * Score is accuracy only. Each error costs an equal share of the verse's words:
  *
- * score = accuracy + speed
+ * score = (1 - errorCount / (wordCount * 2)) * 100
  *
- * where:
- *
- * accuracy = (1 - errorCount / length) * 60
- * speed = 40 * (targetSeconds - elapsedSeconds) / targetSeconds
- *
- * @param attempt
- * @param history
- * @returns
+ * A verse with no words scores 0. Extra errors beyond twice the word count stay at 0.
  */
 export function gradeAttempt(
   attempt: FinishedAttempt,
@@ -288,22 +297,9 @@ export function gradeAttempt(
   const length = attempt.verseText.length;
   const elapsedMs = attempt.elapsedMs;
   const cpm = length === 0 ? 0 : (length * 60000) / Math.max(elapsedMs, 1);
-
-  if (length === 0) {
-    return { grade: 0, errorCount: attempt.errorCount, elapsedMs, cpm: 0, difficulty };
-  }
-
-  const accuracy = Math.max(0, (1 - attempt.errorCount / length) * 60);
-  const baseCpm = history.meanCpm ?? 250;
-  const targetSeconds = (length / baseCpm) * 60 * (1 - 0.05 * difficulty);
-  const elapsedSeconds = elapsedMs / 1000;
-  let speed = 0;
-  if (elapsedSeconds <= targetSeconds) {
-    speed = 40;
-  } else if (elapsedSeconds < targetSeconds * 2) {
-    speed = (40 * (targetSeconds * 2 - elapsedSeconds)) / targetSeconds;
-  }
-  const grade = Math.min(100, Math.max(0, accuracy + speed));
+  const words = verseWordCount(attempt.verseText);
+  const grade =
+    words === 0 ? 0 : Math.min(100, Math.max(0, (1 - attempt.errorCount / (words * 2)) * 100));
 
   return {
     grade,
