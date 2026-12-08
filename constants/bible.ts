@@ -13,269 +13,79 @@ export const translations = [
   },
 ];
 
-export const books = [
-  {
-    value: 'Genesis',
-    label: 'Genesis',
-  },
-  {
-    value: 'Exodus',
-    label: 'Exodus',
-  },
-  {
-    value: 'Leviticus',
-    label: 'Leviticus',
-  },
-  {
-    value: 'Numbers',
-    label: 'Numbers',
-  },
-  {
-    value: 'Deuteronomy',
-    label: 'Deuteronomy',
-  },
-  {
-    value: 'Joshua',
-    label: 'Joshua',
-  },
-  {
-    value: 'Judges',
-    label: 'Judges',
-  },
-  {
-    value: 'Ruth',
-    label: 'Ruth',
-  },
-  {
-    value: '1 Samuel',
-    label: '1 Samuel',
-  },
-  {
-    value: '2 Samuel',
-    label: '2 Samuel',
-  },
-  {
-    value: '1 Kings',
-    label: '1 Kings',
-  },
-  {
-    value: '2 Kings',
-    label: '2 Kings',
-  },
-  {
-    value: '1 Chronicles',
-    label: '1 Chronicles',
-  },
-  {
-    value: '2 Chronicles',
-    label: '2 Chronicles',
-  },
-  {
-    value: 'Ezra',
-    label: 'Ezra',
-  },
-  {
-    value: 'Nehemiah',
-    label: 'Nehemiah',
-  },
-  {
-    value: 'Esther',
-    label: 'Esther',
-  },
-  {
-    value: 'Job',
-    label: 'Job',
-  },
-  {
-    value: 'Psalms',
-    label: 'Psalms',
-  },
-  {
-    value: 'Proverbs',
-    label: 'Proverbs',
-  },
-  {
-    value: 'Ecclesiastes',
-    label: 'Ecclesiastes',
-  },
-  {
-    value: 'Song of Solomon',
-    label: 'Song of Solomon',
-  },
-  {
-    value: 'Isaiah',
-    label: 'Isaiah',
-  },
-  {
-    value: 'Jeremiah',
-    label: 'Jeremiah',
-  },
-  {
-    value: 'Lamentations',
-    label: 'Lamentations',
-  },
-  {
-    value: 'Ezekiel',
-    label: 'Ezekiel',
-  },
-  {
-    value: 'Daniel',
-    label: 'Daniel',
-  },
-  {
-    value: 'Hosea',
-    label: 'Hosea',
-  },
-  {
-    value: 'Joel',
-    label: 'Joel',
-  },
-  {
-    value: 'Amos',
-    label: 'Amos',
-  },
-  {
-    value: 'Obadiah',
-    label: 'Obadiah',
-  },
-  {
-    value: 'Jonah',
-    label: 'Jonah',
-  },
-  {
-    value: 'Micah',
-    label: 'Micah',
-  },
-  {
-    value: 'Nahum',
-    label: 'Nahum',
-  },
-  {
-    value: 'Habakkuk',
-    label: 'Habakkuk',
-  },
-  {
-    value: 'Zephaniah',
-    label: 'Zephaniah',
-  },
-  {
-    value: 'Haggai',
-    label: 'Haggai',
-  },
-  {
-    value: 'Zechariah',
-    label: 'Zechariah',
-  },
-  {
-    value: 'Malachi',
-    label: 'Malachi',
-  },
-  {
-    value: 'Matthew',
-    label: 'Matthew',
-  },
-  {
-    value: 'Mark',
-    label: 'Mark',
-  },
-  {
-    value: 'Luke',
-    label: 'Luke',
-  },
-  {
-    value: 'John',
-    label: 'John',
-  },
-  {
-    value: 'Acts',
-    label: 'Acts',
-  },
-  {
-    value: 'Romans',
-    label: 'Romans',
-  },
-  {
-    value: '1 Corinthians',
-    label: '1 Corinthians',
-  },
-  {
-    value: '2 Corinthians',
-    label: '2 Corinthians',
-  },
-  {
-    value: 'Galatians',
-    label: 'Galatians',
-  },
-  {
-    value: 'Ephesians',
-    label: 'Ephesians',
-  },
-  {
-    value: 'Philippians',
-    label: 'Philippians',
-  },
-  {
-    value: 'Colossians',
-    label: 'Colossians',
-  },
-  {
-    value: '1 Thessalonians',
-    label: '1 Thessalonians',
-  },
-  {
-    value: '2 Thessalonians',
-    label: '2 Thessalonians',
-  },
-  {
-    value: '1 Timothy',
-    label: '1 Timothy',
-  },
-  {
-    value: '2 Timothy',
-    label: '2 Timothy',
-  },
-  {
-    value: 'Titus',
-    label: 'Titus',
-  },
-  {
-    value: 'Philemon',
-    label: 'Philemon',
-  },
-  {
-    value: 'Hebrews',
-    label: 'Hebrews',
-  },
-  {
-    value: 'James',
-    label: 'James',
-  },
-  {
-    value: '1 Peter',
-    label: '1 Peter',
-  },
-  {
-    value: '2 Peter',
-    label: '2 Peter',
-  },
-  {
-    value: '1 John',
-    label: '1 John',
-  },
-  {
-    value: '2 John',
-    label: '2 John',
-  },
-  {
-    value: '3 John',
-    label: '3 John',
-  },
-  {
-    value: 'Jude',
-    label: 'Jude',
-  },
-  {
-    value: 'Revelation',
-    label: 'Revelation',
-  },
+export type Testament = 'OT' | 'NT';
+
+export type BibleBook = { code: string; name: string; testament: Testament };
+
+// Canonical order. A book's position plus one is its `bible_books.id`.
+// `code` is the holybooks folder name that `npm run seed` reads.
+export const bibleBooks: BibleBook[] = [
+  { code: 'GEN', name: 'Genesis', testament: 'OT' },
+  { code: 'EXO', name: 'Exodus', testament: 'OT' },
+  { code: 'LEV', name: 'Leviticus', testament: 'OT' },
+  { code: 'NUM', name: 'Numbers', testament: 'OT' },
+  { code: 'DEU', name: 'Deuteronomy', testament: 'OT' },
+  { code: 'JOS', name: 'Joshua', testament: 'OT' },
+  { code: 'JDG', name: 'Judges', testament: 'OT' },
+  { code: 'RUT', name: 'Ruth', testament: 'OT' },
+  { code: '1SA', name: '1 Samuel', testament: 'OT' },
+  { code: '2SA', name: '2 Samuel', testament: 'OT' },
+  { code: '1KI', name: '1 Kings', testament: 'OT' },
+  { code: '2KI', name: '2 Kings', testament: 'OT' },
+  { code: '1CH', name: '1 Chronicles', testament: 'OT' },
+  { code: '2CH', name: '2 Chronicles', testament: 'OT' },
+  { code: 'EZR', name: 'Ezra', testament: 'OT' },
+  { code: 'NEH', name: 'Nehemiah', testament: 'OT' },
+  { code: 'EST', name: 'Esther', testament: 'OT' },
+  { code: 'JOB', name: 'Job', testament: 'OT' },
+  { code: 'PSA', name: 'Psalms', testament: 'OT' },
+  { code: 'PRO', name: 'Proverbs', testament: 'OT' },
+  { code: 'ECC', name: 'Ecclesiastes', testament: 'OT' },
+  { code: 'SNG', name: 'Song of Solomon', testament: 'OT' },
+  { code: 'ISA', name: 'Isaiah', testament: 'OT' },
+  { code: 'JER', name: 'Jeremiah', testament: 'OT' },
+  { code: 'LAM', name: 'Lamentations', testament: 'OT' },
+  { code: 'EZK', name: 'Ezekiel', testament: 'OT' },
+  { code: 'DAN', name: 'Daniel', testament: 'OT' },
+  { code: 'HOS', name: 'Hosea', testament: 'OT' },
+  { code: 'JOL', name: 'Joel', testament: 'OT' },
+  { code: 'AMO', name: 'Amos', testament: 'OT' },
+  { code: 'OBA', name: 'Obadiah', testament: 'OT' },
+  { code: 'JON', name: 'Jonah', testament: 'OT' },
+  { code: 'MIC', name: 'Micah', testament: 'OT' },
+  { code: 'NAM', name: 'Nahum', testament: 'OT' },
+  { code: 'HAB', name: 'Habakkuk', testament: 'OT' },
+  { code: 'ZEP', name: 'Zephaniah', testament: 'OT' },
+  { code: 'HAG', name: 'Haggai', testament: 'OT' },
+  { code: 'ZEC', name: 'Zechariah', testament: 'OT' },
+  { code: 'MAL', name: 'Malachi', testament: 'OT' },
+  { code: 'MAT', name: 'Matthew', testament: 'NT' },
+  { code: 'MRK', name: 'Mark', testament: 'NT' },
+  { code: 'LUK', name: 'Luke', testament: 'NT' },
+  { code: 'JHN', name: 'John', testament: 'NT' },
+  { code: 'ACT', name: 'Acts', testament: 'NT' },
+  { code: 'ROM', name: 'Romans', testament: 'NT' },
+  { code: '1CO', name: '1 Corinthians', testament: 'NT' },
+  { code: '2CO', name: '2 Corinthians', testament: 'NT' },
+  { code: 'GAL', name: 'Galatians', testament: 'NT' },
+  { code: 'EPH', name: 'Ephesians', testament: 'NT' },
+  { code: 'PHP', name: 'Philippians', testament: 'NT' },
+  { code: 'COL', name: 'Colossians', testament: 'NT' },
+  { code: '1TH', name: '1 Thessalonians', testament: 'NT' },
+  { code: '2TH', name: '2 Thessalonians', testament: 'NT' },
+  { code: '1TI', name: '1 Timothy', testament: 'NT' },
+  { code: '2TI', name: '2 Timothy', testament: 'NT' },
+  { code: 'TIT', name: 'Titus', testament: 'NT' },
+  { code: 'PHM', name: 'Philemon', testament: 'NT' },
+  { code: 'HEB', name: 'Hebrews', testament: 'NT' },
+  { code: 'JAS', name: 'James', testament: 'NT' },
+  { code: '1PE', name: '1 Peter', testament: 'NT' },
+  { code: '2PE', name: '2 Peter', testament: 'NT' },
+  { code: '1JN', name: '1 John', testament: 'NT' },
+  { code: '2JN', name: '2 John', testament: 'NT' },
+  { code: '3JN', name: '3 John', testament: 'NT' },
+  { code: 'JUD', name: 'Jude', testament: 'NT' },
+  { code: 'REV', name: 'Revelation', testament: 'NT' },
 ];
+
+export const books = bibleBooks.map(({ name }) => ({ value: name, label: name }));
