@@ -5,6 +5,15 @@ export type PublicProfile = {
   memberSince: string;
 };
 
+export function profileInitial(name: string | null | undefined): string {
+  const trimmed = name?.trim() ?? '';
+  const first = Array.from(trimmed)[0];
+  if (!first) {
+    return '?';
+  }
+  return first.toUpperCase();
+}
+
 export function profileImageUrl(image: string | null | undefined): string | null {
   if (typeof image !== 'string') {
     return null;

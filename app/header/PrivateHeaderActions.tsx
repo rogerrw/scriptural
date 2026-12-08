@@ -10,7 +10,6 @@ import {
   MenuIcon,
   SearchIcon,
   SettingsIcon,
-  UserIcon,
   XIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -20,6 +19,7 @@ import { siteLinks } from '@/app/siteLinks';
 import { ViewModeToggle } from '@/app/ViewModeToggle';
 
 import { Button } from '@/component-library/button';
+import ProfileMark from '@/component-library/profile-mark';
 import {
   Dialog,
   DialogDescription,
@@ -122,7 +122,7 @@ export function DesktopDailyReview() {
   );
 }
 
-export function DesktopHeaderActions() {
+export function DesktopHeaderActions({ name, image }: { name: string; image: string | null }) {
   const [, startTransition] = useTransition();
 
   return (
@@ -161,9 +161,10 @@ export function DesktopHeaderActions() {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
+            aria-label="Account menu"
             className="text-foreground opacity-50 transition-opacity hover:bg-transparent hover:text-foreground hover:opacity-100"
           >
-            <UserIcon className="h-4 w-4" />
+            <ProfileMark name={name} image={image} className="size-8 text-sm" />
             <ChevronDownIcon className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

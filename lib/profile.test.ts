@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileImageUrl, publicProfile } from './profile.ts';
+import { profileImageUrl, profileInitial, publicProfile } from './profile.ts';
+
+test('the profile mark uses the first letter of the username', () => {
+  assert.equal(profileInitial('Ada'), 'A');
+  assert.equal(profileInitial('  ada  '), 'A');
+  assert.equal(profileInitial(''), '?');
+  assert.equal(profileInitial('   '), '?');
+  assert.equal(profileInitial(null), '?');
+});
 
 test('a missing image has no url', () => {
   assert.equal(profileImageUrl(null), null);

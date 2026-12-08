@@ -1,37 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { UserIcon } from 'lucide-react';
 import Link from 'next/link';
 
-import { profileImageUrl } from '@/lib/profile';
+import ProfileMark from '@/component-library/profile-mark';
 
-export function MobileProfileButton({ image }: { image: string | null }) {
-  const src = profileImageUrl(image);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = src !== null && failedSrc !== src;
-
+export function MobileProfileButton({ name, image }: { name: string; image: string | null }) {
   return (
     <Link
       href="/account"
-      aria-label="Account settings"
-      className="z-10 ml-auto flex size-11 shrink-0 items-center justify-center rounded-full md:hidden"
+      aria-label="Profile"
+      className="z-10 ml-auto flex size-11 shrink-0 items-center justify-center md:hidden"
     >
-      <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground ring-1 ring-border">
-        {showImage ? (
-          // User images are arbitrary URLs and are not passed through the image optimizer.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={src}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="size-full object-cover"
-            onError={() => setFailedSrc(src)}
-          />
-        ) : (
-          <UserIcon className="size-4" aria-hidden />
-        )}
-      </span>
+      <ProfileMark name={name} image={image} className="size-8 text-sm" />
     </Link>
   );
 }

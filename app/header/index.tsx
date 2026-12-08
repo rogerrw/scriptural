@@ -19,8 +19,12 @@ const Header = async () => {
       >
         <Logo className="h-8 w-auto md:h-12" />
       </Link>
-      {session ? <MobileProfileButton image={session.user.image ?? null} /> : null}
-      {session ? <DesktopHeaderActions /> : null}
+      {session ? (
+        <MobileProfileButton name={session.user.name ?? ''} image={session.user.image ?? null} />
+      ) : null}
+      {session ? (
+        <DesktopHeaderActions name={session.user.name ?? ''} image={session.user.image ?? null} />
+      ) : null}
     </header>
   );
 };
