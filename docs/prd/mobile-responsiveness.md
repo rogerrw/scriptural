@@ -4,7 +4,7 @@ This document is a reference for the intended behavior of **Scriptural** on a ph
 
 ## Current behavior
 
-`app/layout.tsx` wraps every page in `#app-container`, which is `mx-auto flex max-h-full min-h-full max-w-screen-xl flex-col gap-8`. Inside it, `#app-body-container` is `mx-0 flex-grow px-0 md:mx-8 md:px-8`. Small screens get no horizontal inset from the shell. `html` and `body` are hardcoded `className="dark"` with `data-mode="dark"`.
+`app/layout.tsx` wraps every page in `#app-container`, which is `mx-auto flex h-full max-w-screen-xl flex-col gap-8 overflow-hidden`. `#app-body-container` is a `ScrollArea` with `min-h-0 flex-1`. An inner wrapper sets `px-4 md:px-8`. The document does not scroll. The header, the desktop footer, and the mobile tab bar are siblings of that scroll area. `html` and `body` take their mode from the session. They are not hardcoded `dark`.
 
 The outer inset is set four more times below the shell, so the left edge lands in a different place on each surface.
 
@@ -15,23 +15,25 @@ The outer inset is set four more times below the shell, so the left edge lands i
 | Protected pages | `app/(protected)/layout.tsx`, `mx-8`              | 32px               |
 | Public pages    | `app/(public)/layout.tsx`, `fadein` only          | 0px                |
 | Auth pages      | no wrapper of their own                           | 0px                |
-| Footer          | `app/footer.tsx`, `mx-8 px-8`                     | 64px               |
+| Footer          | `app/footer.tsx`, hidden below `md`, then `px-8`  | 32px at `md`       |
 
 Tailwind uses its default breakpoints. `sm` is 640px, `md` is 768px, `lg` is 1024px, and `xl` is 1280px. `tailwind.config.ts` does not change them. Almost every responsive utility in the app is an `md` utility. No file uses `sm`, `lg`, or `xl` for layout.
 
-The header is `relative`, so it stays in flow and does not sit over the body. The logo `Link` inside it is `absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2` and is a sibling of the hamburger button and of `DesktopDailyReview`. Those two siblings carry `z-10`. The logo carries no `z-index`.
+The header is `relative`, so it stays in flow and does not sit over the body. The logo `Link` inside it is `absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`. Below `md` a signed-in header places the menu on the left and a round profile button on the right. The profile links to `/account`. It shows `User.image` when that value is an `http` or `https` URL, and a placeholder when it is missing or not. The logo carries `z-0`. The menu and the profile carry `z-10`. `DesktopDailyReview` and `DesktopHeaderActions` are `hidden md:inline-flex` and `hidden md:flex`.
 
-`MobileHeaderMenu` in `app/header/PrivateHeaderActions.tsx` already collapses navigation at the small step. The trigger is `md:hidden`. The drawer is a portaled `DialogPrimitive.Content` with `fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw]` over a `fixed inset-0 z-50 bg-black/80` overlay. It lists **Daily Review**, **Search for a verse**, **Verse sets**, **Account settings**, and **Logout**. It has no link to the home page. `DesktopDailyReview` and `DesktopHeaderActions` are `hidden md:inline-flex` and `hidden md:flex`.
+`MobileHeaderMenu` in `app/header/PrivateHeaderActions.tsx` is the small-step menu. The trigger is `md:hidden`. The drawer is a portaled `DialogPrimitive.Content` with `fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw]` over a `fixed inset-0 z-50 bg-black/80` overlay. Signed out, it lists **About**, **Support**, **Terms**, and **Privacy**. Signed in, it adds **Account settings**, **Toggle light mode** or **Toggle dark mode**, and **Logout**. It does not repeat **Review**, **Search**, **List**, or **Dashboard**. Those four are the mobile tab bar.
+
+`MobileTabBar` renders only for a signed-in person, and only below `md`. It is a sibling of `#app-body-container`, in flow, not `fixed` or `sticky`. Left to right the items are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Dashboard** (`/`). The selected item uses `text-primary`. The others use `text-muted-foreground`.
 
 `DialogContent` in `component-library/dialog/index.tsx` is `fixed left-[50%] top-[50%] w-full max-w-lg p-6` with no viewport inset, so below 512px the dialog is exactly as wide as the viewport and its padding is the only thing between text and the screen edge. Its close button is `absolute right-4 top-4` over the content. `AddVerseDialog` overrides the cap to `max-w-2xl`, which is 672px.
 
 `TooltipContent` is portaled at `z-50` with no collision padding. Tooltips are the only carrier for the heatmap day counts in `ReviewYearHeatmap` and for the header icon labels in `DesktopHeaderActions`. They open on hover.
 
-`app/footer.tsx` is `mx-8 flex gap-8 px-8 py-2` with four links and no wrap, so 128px of inset and 96px of gaps are spent before any label is drawn.
+`app/footer.tsx` is hidden below `md`. From `md` up it shows **About**, **Support**, **Terms**, **Privacy**, and the view-mode icon. Below `md` those four links live in the header menu.
 
 `app/page.tsx` is the dashboard. `app/(protected)/dashboard/page.tsx` redirects to `/`. The page is one column of two counts and two cards. `ReviewStreak` is `flex gap-4` over seven `size-7` flames, so the row needs about 292px. Inside `mx-8` and a `CardContent` with `p-6`, the content box on a 375px screen is about 263px. `ReviewYearHeatmap` is `w-full min-w-0` and already scrolls horizontally inside its own `ScrollAreaPrimitive.Root`, with a 32px weekday label column and 11px squares.
 
-`VerseTyper` is `mx-32 flex-grow justify-center`, which is 256px of horizontal inset. On a 375px screen inside the protected `mx-8`, that leaves about 55px for the verse. `VerseTypedText` renders the verse at `text-4xl` with `flex-wrap`. The capture input is `absolute h-0 w-0 opacity-0` with `autoFocus`, and it blocks paste and drop. `ReviewSession` renders the attempt summary and the end screen as centered columns with `min-h-[70vh]`.
+`VerseTyper` is `mx-32 flex-grow justify-center`, which is 256px of horizontal inset. On a 375px screen inside the protected `mx-8`, that leaves about 55px for the verse. `VerseTypedText` renders the verse at `text-4xl` with `flex-wrap`. The capture input is `absolute h-0 w-0 opacity-0` with `autoFocus`, and it blocks paste and drop. `ReviewSession` renders the attempt summary as one column inside `#app-body-container`. The summary has no scroll area of its own. The end screen is `#review-session-summary`.
 
 `app/(protected)/verse_sets/layout.tsx` is `flex flex-row justify-center gap-8` with a `w-80 max-w-80` sidebar card and a `w-full` content pane. The row never wraps, so the two panes stay side by side at every width. `AllVersesContent` and `VerseSetContent` both add `px-12`. `VerseCard` is a `flex flex-row items-center justify-between gap-4` with the text on the left and the action buttons in a `pr-4` column on the right.
 
@@ -47,7 +49,7 @@ Each project ships on its own. A later project inherits the shell and does not s
 
 **P1. Shared shell.**
 **Owns.** `app/layout.tsx`, `app/header/index.tsx`, `app/header/PrivateHeaderActions.tsx`, `component-library/dialog/index.tsx`, `component-library/tooltip/index.tsx`.
-**Ships.** One horizontal inset for every route, set once on `#app-body-container`. The `sm` and `md` steps as the only layout steps. A header whose logo and hamburger cannot collide. A dialog base that never touches the viewport edge. The overlap rules in R9 and R10.
+**Ships.** One horizontal inset for every route, set once on the inner wrapper of `#app-body-container`. The `sm` and `md` steps as the only layout steps. A header whose logo, hamburger, and profile button cannot collide. The mobile tab bar in R12. `#app-body-container` as the vertical scrollport in R5. A dialog base that never touches the viewport edge. The overlap rules in R9 and R10.
 **Does not redo.** Nothing. This is the first slice.
 
 **P2. Static content pages.**
@@ -67,8 +69,8 @@ Each project ships on its own. A later project inherits the shell and does not s
 
 **P5. Footer.**
 **Owns.** `app/footer.tsx`.
-**Ships.** Four reachable links at the small step, wrapped or stacked, with no horizontal page scroll.
-**Does not redo.** The outer inset. The footer drops its own `mx-8 px-8`.
+**Ships.** Below `md` the footer is hidden. **About**, **Support**, **Terms**, and **Privacy** are rows in the header menu. From `md` up the footer keeps those four links and the view-mode icon, with no horizontal page scroll.
+**Does not redo.** The outer inset. The footer drops its own `mx-8 px-8`. It does not come back on a phone.
 
 **P6. Verse sets.**
 **Owns.** `app/(protected)/verse_sets/layout.tsx`, `page.tsx`, `VerseSetList.tsx`, `AllVersesContent.tsx`, `CreateVerseSetDialog.tsx`, `[id]/page.tsx`, `[id]/VerseSetContent.tsx`, `[id]/AddVerseDialog.tsx`, `component-library/verse-card/index.tsx`.
@@ -100,7 +102,7 @@ Each project ships on its own. A later project inherits the shell and does not s
 
 **R4.** The `md` step may keep the desktop arrangement. A slice adds a tablet specific layout only when the desktop arrangement overflows at 768px.
 
-**R5.** The document does not scroll horizontally at 320px wide on any route. The heatmap's own scroll area in `ReviewYearHeatmap` is the one allowed horizontal scroll, and it scrolls inside its box.
+**R5.** The document does not scroll at 320px wide on any route, horizontally or vertically. `#app-body-container` is the vertical scrollport. The header, the desktop footer, and the mobile tab bar sit outside it. The heatmap's own scroll area in `ReviewYearHeatmap` is the one allowed horizontal scroll, and it scrolls inside its box. A surface that already owns an inner scroll area, such as a verse set list or the verse passage, keeps that scroll area.
 
 **R6.** No element inside the page body keeps a fixed pixel width wider than its content box at the small step. The widths to remove or cap are `w-80 max-w-80` in `app/(protected)/verse_sets/layout.tsx`, `w-[350px]` on the four auth cards, `w-[200px]` on the `Combobox` trigger, `w-[180px]` and `w-[120px]` on the translation `SelectTrigger`, `w-48` on the account nav, and `mx-32` on `VerseTyper`.
 
@@ -110,7 +112,7 @@ Each project ships on its own. A later project inherits the shell and does not s
 
 **R9.** A visual component that is not nested in the DOM inside its neighbor does not overlap that neighbor. The offenders are these.
 
-- The header logo. It is `absolute left-1/2 top-1/2` and is a sibling of the hamburger button and of `DesktopDailyReview`. The logo fits between the hamburger and the right edge of the header at 320px, or it stops being centered at the small step.
+- The header logo. It is `absolute left-1/2 top-1/2` and is a sibling of the hamburger button, the profile button, and `DesktopDailyReview`. The logo fits between the hamburger and the profile button at 320px, or it stops being centered at the small step.
 - `DialogContent`. It is `fixed` at `w-full max-w-lg` with no viewport inset, so it spans the whole screen below 512px. It gains a horizontal inset so the dialog edge is inside the viewport, and its `absolute right-4 top-4` close button does not sit over dialog text or over a form control.
 - `AddVerseDialog`. Its `max-w-2xl` is 672px and is capped by the viewport at the small step.
 - The hamburger drawer. It is a portaled `fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw]` panel over a `z-50` overlay. It covers the header and the body on purpose. It stays above the overlay, it does not leave a strip of header visible on its right edge, and the body under it does not scroll while it is open.
@@ -118,13 +120,13 @@ Each project ships on its own. A later project inherits the shell and does not s
 
 The header itself is not an offender. It is `relative` and in flow, so it never sits over the body.
 
-**R10.** The header stays in flow. It does not become `fixed` or `sticky`. The verse set list drawer in R21 is the one new overlay, and it uses the same drawer pattern as the navigation drawer.
+**R10.** The header stays in flow. The mobile tab bar stays in flow. Neither becomes `fixed` or `sticky`. The body scrolls between them inside `#app-body-container`. The verse set list drawer in R21 is the one new overlay, and it uses the same drawer pattern as the navigation drawer.
 
 **R11.** Information that only a tooltip carries is reachable without hover at the small step. Each tooltip either has a visible label beside its trigger or its content is available from a tap. The tooltips are the header icon labels in `DesktopHeaderActions`, the day labels in `ReviewStreak`, and the day counts in `ReviewYearHeatmap`.
 
-**R12.** The drawer is the only navigation at the small step. `DesktopDailyReview` and `DesktopHeaderActions` stay `md` and up. The drawer adds **Dashboard** as its first entry, linking to `/`. The other entries stay **Daily Review**, **Search for a verse**, **Verse sets**, **Account settings**, and **Logout**.
+**R12.** Below `md`, a signed-in person reaches the four primary destinations from the mobile tab bar. Left to right they are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Dashboard** (`/`). Each item shows an icon and a text label. The selected item uses `text-primary`. The others use `text-muted-foreground`. The bar is absent when there is no session. `DesktopDailyReview` and `DesktopHeaderActions` stay `md` and up. The drawer does not repeat those four links. Signed out, the drawer lists **About**, **Support**, **Terms**, and **Privacy**. Signed in, it adds **Account settings**, the labeled view-mode control, and **Logout**. A round profile button on the right of the header links to `/account`. It shows `User.image` when that value is an `http` or `https` URL, and a placeholder otherwise.
 
-**R13.** The four footer links stay visible and reachable at 320px. They wrap to more than one row rather than pushing the page wider. The footer takes its horizontal inset from R2.
+**R13.** Below `md` the footer is hidden. **About**, **Support**, **Terms**, and **Privacy** are rows in the header menu, and they stay reachable at 320px. From `md` up they stay in the footer with the view-mode icon. The footer takes its horizontal inset from R2 and does not push the page wider.
 
 **R14.** `StaticContent` holds one set of rules for `/about`, `/terms`, `/privacy`, and `/support`. There is no per page responsive rule for those four routes. The article keeps `w-full min-w-0 max-w-full`, gains a reading measure, and steps its `text-3xl` title and its `[&_h2]` and `[&_h3]` sizes down at the small step. Lists keep their `pl-6` and blockquotes keep their left border inside the content box.
 
@@ -138,7 +140,7 @@ The header itself is not an offender. It is `relative` and in flow, so it never 
 
 **R19.** The review page accepts the software keyboard. It does not ask for a physical keyboard. The capture input in `VerseTyper` stays off screen and does not widen the page or scroll it sideways. The verse text and the characters typed so far stay in view while the software keyboard is open.
 
-**R20.** The attempt summary and the end screen in `ReviewSession` stay one centered column. The **Next** button and the **Back to home** link stay reachable without horizontal scroll. The `Verses in this review session` list wraps instead of overflowing.
+**R20.** The attempt summary and the end screen in `ReviewSession` stay one centered column inside `#app-body-container`. The summary has no scroll area of its own. The **Redo** and **Next** controls, and the **Back to home** link, stay reachable without horizontal scroll. The `Verses in this review session` list wraps instead of overflowing.
 
 **R21.** At the small step the verse set list is a drawer, not a column above the content. The content pane is the page. A control on that page opens the list. Choosing a set closes the drawer and shows that set. The drawer matches the navigation drawer in width, scrim, and scroll lock. The two pane row returns at `md`. `AddVerseDialog` stays an inset dialog with the shared dialog margin. It does not become a full screen sheet.
 
@@ -150,12 +152,12 @@ The header itself is not an offender. It is `relative` and in flow, so it never 
 
 **R25.** The auth cards at `/auth/signin`, `/auth/register`, `/auth/verify`, and `/auth/error` fit a 320px viewport. They keep their 350px width above the small step.
 
-**R26.** Every interactive control is at least 44px on its short side at the small step. The controls to check are the drawer trigger, the drawer links, the footer links, the `VerseCard` keyboard and delete buttons, and the account section buttons.
+**R26.** Every interactive control is at least 44px on its short side at the small step. The controls to check are the drawer trigger, the drawer rows, the profile button, each tab-bar item, the `VerseCard` keyboard and delete buttons, and the account section buttons. From `md` up the footer links and the view-mode icon are included.
 
 ## Out of scope
 
-The theme is out of scope. [AGENTS.md](../../AGENTS.md) owns theme behavior, including light mode. Do not hardcode `dark` back onto `html` or `body`. Landscape specific layouts, an installable app, touch gestures, and a native app are out of scope. A new navigation structure is out of scope. The drawer adds **Dashboard** and otherwise keeps its entries. Reordering or removing content on a surface is out of scope. A separate `lg` or `xl` layout is out of scope. New shared components are out of scope. A full accessibility audit is out of scope beyond R11 and R26. Writing the missing body copy for `/terms` and `/support` is out of scope.
+The theme is out of scope. [AGENTS.md](../../AGENTS.md) owns theme behavior, including light mode. Do not hardcode `dark` back onto `html` or `body`. Landscape specific layouts, an installable app, touch gestures, and a native app are out of scope. A second primary navigation is out of scope. The tab bar is the small-step way to **Review**, **Search**, **List**, and **Dashboard**. The drawer does not add those four links back. Reordering or removing content on a surface is out of scope. A separate `lg` or `xl` layout is out of scope. New shared components are out of scope. A full accessibility audit is out of scope beyond R11 and R26. Writing the missing body copy for `/terms` and `/support` is out of scope.
 
 ## Decided
 
-`#app-body-container` is the one owner of the outer horizontal inset, and every other wrapper gives up its own. `sm` and `md` are the only layout steps. Tablet follows desktop unless desktop overflows at 768px. 320px is the narrowest supported width. Nothing becomes `fixed` or `sticky`, and the header stays in flow, so the absolutely positioned logo is the header overlap to fix rather than the header itself. The drawer stays the only small step navigation, and its first entry is **Dashboard**. The review page accepts the software keyboard and does not store a verse text size. Footer links wrap and keep their labels. The heatmap keeps its 11px squares and scrolls. The account picker is a stacked list. Fixed desktop widths become caps rather than deletions. The verse set list is a drawer at the small step, and `AddVerseDialog` stays an inset dialog. `VerseCard` belongs to the verse sets slice because verse lookup and `AddVerseDialog` both mount it. Auth screens are their own slice because they sit outside both route groups and their card is wider than a 320px viewport.
+`#app-body-container` is the one owner of the outer horizontal inset, and every other wrapper gives up its own. It is also the vertical scrollport, so the document does not scroll. `sm` and `md` are the only layout steps. Tablet follows desktop unless desktop overflows at 768px. 320px is the narrowest supported width. The header and the mobile tab bar stay in flow, so the absolutely positioned logo is the header overlap to fix rather than the header itself. Below `md`, a signed-in person uses the tab bar for **Review**, **Search**, **List**, and **Dashboard**, in that order. The selected item uses the theme primary color. The header menu holds the four site links, and when signed in it also holds **Account settings**, the view-mode control, and **Logout**. A round profile button on the right of that header opens `/account`. The footer is hidden below `md` and keeps its four links and the view-mode icon from `md` up. The review page accepts the software keyboard and does not store a verse text size. The attempt summary scrolls with the body and has no scroll area of its own. The heatmap keeps its 11px squares and scrolls. The account picker is a stacked list. Fixed desktop widths become caps rather than deletions. The verse set list is a drawer at the small step, and `AddVerseDialog` stays an inset dialog. `VerseCard` belongs to the verse sets slice because verse lookup and `AddVerseDialog` both mount it. Auth screens are their own slice because they sit outside both route groups and their card is wider than a 320px viewport.

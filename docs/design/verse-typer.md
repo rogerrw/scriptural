@@ -6,11 +6,9 @@ This document defines the visual layout, typography, colors, and interaction sta
 
 The application runs in dark mode (`html` class `dark`, `body` attribute `data-mode="dark"`). The page surface is `bg-background` (`#020817`).
 
-The typing stage fills the main review area between the header and footer using a full-height flex column (`min-h-[calc(100dvh-11rem)] w-full flex-col items-center px-4 md:px-0`). The review stack inside that column holds the metadata bar, the toggle strip, and the typer card. The stack uses `w-full max-w-3xl my-auto py-8` (`48rem` max width, `32px` top and bottom padding).
+The typer keeps one height for every verse. A short verse and a long verse occupy the same card, and a passage taller than the card scrolls inside it.
 
-Short passages sit vertically and horizontally centered in the review viewport because `my-auto` distributes free vertical space evenly above and below the stack.
-
-Long passages taller than the viewport expand the card vertically with no inner scrollbar. In that case `my-auto` collapses to zero, keeping the top of the review stack visible at `py-8` below the header so nothing clips above the fold. The page scrolls normally. As the person types down a long passage, the viewport scrolls smoothly to keep the active caret line between 40% and 55% from the top of the screen.
+Below `md`, the typer sits at the top of the page content. The wrapper is `flex min-h-full w-full flex-col items-center`. From `md` up, `md:justify-center` centers that stack in the area below the header. The stack is `w-full max-w-3xl`. The card is `h-72` below `md` and `md:h-96` from `md` up.
 
 ## Card surface
 
@@ -20,7 +18,7 @@ The card background is solid `bg-gray-900` (`#111827`). This surface is one step
 
 The card never displays a border, outline, or outer focus ring in focused or unfocused states.
 
-Inner padding is `px-6 py-8` (`24px` horizontal, `32px` vertical) below `768px` and `md:px-12 md:py-12` (`48px` on all sides) at `768px` and wider. Minimum card height is `min-h-48` (`12rem`), giving short one-line verses balanced weight and space for the blur overlay.
+Inner padding is `px-6 py-6` below `768px` and `md:px-12 md:py-8` at `768px` and wider. The card height stays `h-72` below `md` and `md:h-96` from `md` up. It does not grow with the verse.
 
 ## Typography and spacing
 

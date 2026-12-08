@@ -1,6 +1,8 @@
 # Mobile responsiveness design spec
 
-This spec defines the mobile and tablet visual and interaction design for Scriptural. It preserves the existing dark theme (`html` class `dark` and `body` attribute `data-mode="dark"`), monospace typography (`font-mono`), and desktop layout at `lg` and `xl`.
+The requirements live in [docs/prd/mobile-responsiveness.md](../prd/mobile-responsiveness.md). Where this file disagrees with that PRD, the PRD wins. The small-step navigation and the body scrollport in the sections below match the shipped shell.
+
+This spec defines the mobile and tablet visual and interaction design for Scriptural. Theme behavior lives in [AGENTS.md](../../AGENTS.md). Do not hardcode `dark` onto `html` or `body`. Typography stays `font-mono`. Desktop layout at `lg` and `xl` stays.
 
 ## Shared rules
 
@@ -64,26 +66,26 @@ The main content shell `#app-body-container` owns the shared horizontal screen m
 
 Components that are not nested must not overlap.
 
-1. Normal document flow (`z-auto`) holds `Header`, `#app-body-container`, and `Footer` as sibling items in the root vertical flex column. Neither header nor footer uses `fixed` or `sticky` positioning.
+1. Normal document flow (`z-auto`) holds `Header`, `#app-body-container`, the desktop `Footer`, and `MobileTabBar` as sibling items in the root vertical flex column. The header, the footer, and the tab bar do not use `fixed` or `sticky` positioning.
 2. Header actions (`z-10`) sit above the centered logo link inside `Header` on `md` and up. On all viewports, header controls maintain horizontal clearance from the logo and never intersect it.
 3. Modal layers (`z-50`) render in portals above the entire shell. Both the mobile navigation drawer and modal dialogs mount a `fixed inset-0 z-50 bg-black/80` scrim over header, body, and footer.
 4. Floating menus (`z-50`) for `Combobox` popovers, `Select` lists, `DropdownMenu`, and `Tooltip` render in portals. When opened from inside a dialog, they mount after the dialog in DOM order and paint above the dialog surface.
 
 ### Header, drawer, page, and footer states
 
-The existing header hamburger drawer is the sole mobile navigation pattern. Do not add a bottom bar, secondary top bar, or duplicate footer links inside the drawer.
+Below `md`, a signed-in person uses `MobileTabBar` for the four primary destinations. Left to right they are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Dashboard** (`/`). Each item shows an icon and a label. The selected item uses `text-primary`. The bar is a sibling of `#app-body-container`, in flow, and hidden from `md` up. It is absent when there is no session. The drawer does not repeat those four links. Below `md` the footer is hidden, and **About**, **Support**, **Terms**, and **Privacy** are rows in the drawer.
 
-`Header` uses `mx-0 px-4 py-4 sm:px-6 md:mx-8 md:p-8` with `min-h-20`. Left and right edges align vertically with `#app-body-container` and `Footer` at every breakpoint. Below `md`, the centered logo stays `h-8 w-auto` (`148px` wide) and the hamburger button stays `size-10` (`40px` square), leaving `30px` of clearance between them at `320px`. When signed out, an empty `size-10` placeholder remains on the left below `md`. At `md` and up, the hamburger hides (`md:hidden`), the logo scales to `md:h-12`, `DesktopDailyReview` appears on the left, and `DesktopHeaderActions` appears on the right.
+Below `md` the header places the menu on the left. A signed-in header also places a round profile button on the right. The logo stays centered between them and does not overlap either control at `320px`. The menu trigger and the profile button are at least `44px` on each side. The menu is shown signed out as well, with the site links only. At `md` and up the menu and the profile button hide, `DesktopDailyReview` appears on the left, and `DesktopHeaderActions` appears on the right.
 
 #### Closed drawer state
 
-Header, page content, and footer stack vertically inside `#app-container` with `gap-6` below `md` and `md:gap-8` at `md` and up. Because `#app-body-container` has `flex-grow`, short pages push the footer to the bottom of the viewport and tall pages push the footer below the end of the content. No scrim is rendered and document scrolling behaves normally.
+`#app-container` is `h-full overflow-hidden`. Header, `#app-body-container`, the desktop footer, and the mobile tab bar stack in that column. `#app-body-container` is the vertical `ScrollArea`. The document does not scroll. The header and the tab bar stay outside that scrollport. No scrim is rendered while the drawer is closed.
 
 #### Open drawer state
 
 The open drawer exists only below `md`. Tapping the hamburger button mounts the `z-50` scrim over header, page content, and footer and locks background scroll. The drawer panel attaches to the left edge (`inset-y-0 left-0`), spans full viewport height, uses `w-72 max-w-[80vw]`, scrolls internally (`overflow-y-auto`), and pads its contents with `p-4`. At `320px`, `max-w-[80vw]` caps the drawer at `256px` and leaves a `64px` dimmed scrim strip on the right for tap dismissal.
 
-Inside the drawer, all text and controls obey the `p-4` inset. The header row shows the title `Menu` and a close icon button with at least a `40px` (`size-10`) touch area. Navigation links are `Dashboard`, `Daily Review`, `Search for a verse`, `Verse sets`, a separator, `Account settings`, and `Logout`. `Dashboard` is first and links to `/`. Selecting a link, tapping the close button, tapping the scrim, or pressing Escape closes the drawer and returns focus to the hamburger button. Crossing `md` closes the drawer if open.
+Inside the drawer, all text and controls obey the `p-4` inset. The header row shows the title `Menu` and a close icon button with at least a `44px` touch area. Signed out, the rows are **About**, **Support**, **Terms**, and **Privacy**. Signed in, the drawer adds **Account settings**, the labeled view-mode control, and **Logout**. A round profile button on the right of the header, shown only below `md` and only when signed in, links to `/account`. Selecting a link, tapping the close button, tapping the scrim, or pressing Escape closes the drawer and returns focus to the hamburger button. Crossing `md` closes the drawer if open.
 
 #### Dialog over the page state
 
@@ -123,7 +125,7 @@ This section covers `/about`, `/privacy`, `/terms`, and `/support` rendered thro
 
 ### Current issue
 
-`PublicLayout` and `StaticContent` add no horizontal margin, and `#app-body-container` has `mx-0 px-0` below `md`. Text currently sits flush against both viewport edges on phone and `sm`.
+`#app-body-container` supplies the side inset. `StaticContent` adds no horizontal margin of its own. The page title is `text-2xl` below `sm` and `sm:text-3xl` from `sm` up.
 
 ### Responsive layout
 
@@ -183,7 +185,7 @@ This section covers `/review`, `ReviewSession`, `VerseTyper`, and `VerseTypedTex
 
 1. `ReviewSession` typing wrapper uses `gap-6 py-4 md:gap-8 md:py-8` so the verse reference and opening lines remain visible above a mobile virtual keyboard.
 2. The reference line (`reference`, `translation`, and queue position) uses `text-center text-sm sm:text-base`.
-3. `VerseTyper` drops `mx-32` at every width and uses `relative mx-0 flex-grow justify-center`. The shell inset is the only horizontal inset. Making the container `relative` anchors the hidden input (`pointer-events-none absolute left-0 top-0 h-0 w-0 opacity-0`) so tapping the verse does not cause abrupt scroll jumps when the soft keyboard opens.
+3. `VerseTyper` keeps a fixed card, `h-72` below `md` and `md:h-96` from `md` up. The passage scrolls inside that card. Below `md` the stack sits at the top of the page content. From `md` up it is centered in the area below the header. The shell inset is the only horizontal inset.
 4. `VerseTypedText` (`#verse-display`) scales typography, gaps, and space widths by breakpoint.
 
 | Step          | Text size     | Word and line gaps      | Space width |
