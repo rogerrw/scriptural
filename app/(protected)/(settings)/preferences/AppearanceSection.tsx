@@ -32,6 +32,9 @@ function applyViewMode(viewMode: ViewMode) {
   document.body.dataset.mode = markers.dataMode;
 }
 
+const stackedToggleClass =
+  'h-auto min-h-10 w-full flex-col gap-1 whitespace-normal px-2 py-2 text-center md:h-10 md:w-auto md:flex-row md:gap-2 md:whitespace-nowrap md:px-3';
+
 const AppearanceSection = ({
   lightTheme,
   darkTheme,
@@ -176,17 +179,17 @@ const AppearanceSection = ({
         <ToggleGroup
           type="single"
           variant="outline"
-          className="mt-2 justify-start"
+          className="mt-2 grid w-full grid-cols-2 items-stretch gap-2 md:flex md:w-auto md:items-center md:justify-start"
           value={modeSelected}
           disabled={saving}
           aria-labelledby="view-mode-label"
           onValueChange={chooseMode}
         >
-          <ToggleGroupItem value="light" className="gap-2">
+          <ToggleGroupItem value="light" className={stackedToggleClass}>
             <SunIcon />
             Light
           </ToggleGroupItem>
-          <ToggleGroupItem value="dark" className="gap-2">
+          <ToggleGroupItem value="dark" className={stackedToggleClass}>
             <MoonIcon />
             Dark
           </ToggleGroupItem>

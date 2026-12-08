@@ -12,6 +12,9 @@ import { toast } from '@/component-library/toast/use-toast';
 import { ToggleGroup, ToggleGroupItem } from '@/component-library/toggle-group';
 import { REVIEW_LIMIT_MAX, REVIEW_LIMIT_MIN } from '@/lib/reviewSettings';
 
+const stackedToggleClass =
+  'h-auto min-h-10 w-full flex-col gap-1 whitespace-normal px-2 py-2 text-center md:h-10 md:w-auto md:flex-row md:gap-2 md:whitespace-nowrap md:px-3';
+
 const ReviewSection = ({
   reviewLimit,
   punctuationRequired,
@@ -89,7 +92,7 @@ const ReviewSection = ({
         <ToggleGroup
           type="single"
           variant="outline"
-          className="mt-2 w-full flex-col items-stretch justify-start md:w-auto md:flex-row"
+          className="mt-2 grid w-full grid-cols-2 items-stretch gap-2 md:flex md:w-fit md:items-center md:justify-start"
           value={requirePunctuation ? 'require' : 'skip'}
           aria-labelledby="punctuation-label"
           onValueChange={(value) => {
@@ -110,13 +113,13 @@ const ReviewSection = ({
             });
           }}
         >
-          <ToggleGroupItem value="require">
+          <ToggleGroupItem value="require" className={stackedToggleClass}>
             <Asterisk className="text-muted-foreground" />
-            Require punctuation
+            <span className="min-w-0 text-balance">Require punctuation</span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="skip" className="group">
+          <ToggleGroupItem value="skip" className={`${stackedToggleClass} group`}>
             <Asterisk className="text-primary" />
-            Skip punctuation
+            <span className="min-w-0 text-balance">Skip punctuation</span>
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
