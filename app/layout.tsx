@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SessionProvider session={session}>
           <div
             id="app-container"
-            className="mx-auto flex h-full max-w-screen-xl flex-col gap-8 overflow-hidden bg-background"
+            className="mx-auto flex h-full max-w-screen-xl flex-col overflow-hidden bg-background md:gap-8"
           >
             <Header />
             <ScrollArea
