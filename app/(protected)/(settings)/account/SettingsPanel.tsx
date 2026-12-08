@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
+import { Button } from '@/component-library/button';
 import { cn } from '@/lib/utils';
 import {
   rememberAccountTab,
@@ -57,25 +58,24 @@ const SettingsPanel = ({
     <div className="flex w-full flex-col md:mx-auto md:max-w-2xl md:flex-row md:items-start">
       <nav
         aria-label="Settings sections"
-        className="hidden w-52 shrink-0 flex-col border-r md:flex"
+        className="hidden w-52 shrink-0 flex-col gap-1 border-r pr-2 md:flex"
       >
         {SECTIONS.map((item) => {
           const selected = item.id === section;
           return (
-            <button
+            <Button
               key={item.id}
               type="button"
+              variant="ghost"
               aria-current={selected ? 'true' : undefined}
               className={cn(
-                'px-3 py-2 text-left text-sm',
-                selected
-                  ? 'bg-accent text-primary'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                'w-full justify-start',
+                selected && 'bg-accent text-primary hover:bg-accent hover:text-primary',
               )}
               onClick={() => chooseSection(item.id)}
             >
               {item.label}
-            </button>
+            </Button>
           );
         })}
       </nav>
