@@ -22,6 +22,9 @@ const PLACEHOLDER_NEXT_LEVEL = 100;
 
 export type ProfileTab = 'settings' | 'stats' | 'friends';
 
+const tabTriggerClass =
+  'h-full flex-col gap-1 data-[state=active]:text-primary md:flex-row md:gap-2 md:px-8';
+
 const Profile = ({
   tab,
   tabSpecified,
@@ -109,25 +112,16 @@ const Profile = ({
         </div>
       </div>
       <Tabs value={tab} onValueChange={chooseTab}>
-        <TabsList className="grid h-16 w-full grid-cols-3 md:h-11">
-          <TabsTrigger
-            value="stats"
-            className="h-full flex-col gap-1 data-[state=active]:text-primary md:flex-row md:gap-2"
-          >
+        <TabsList className="grid h-16 w-full grid-cols-3 md:mx-auto md:h-11 md:max-w-2xl">
+          <TabsTrigger value="stats" className={tabTriggerClass}>
             <BarChart3Icon className="size-4" />
             Stats
           </TabsTrigger>
-          <TabsTrigger
-            value="friends"
-            className="h-full flex-col gap-1 data-[state=active]:text-primary md:flex-row md:gap-2"
-          >
+          <TabsTrigger value="friends" className={tabTriggerClass}>
             <UsersIcon className="size-4" />
             Friends
           </TabsTrigger>
-          <TabsTrigger
-            value="settings"
-            className="h-full flex-col gap-1 data-[state=active]:text-primary md:flex-row md:gap-2"
-          >
+          <TabsTrigger value="settings" className={tabTriggerClass}>
             <SlidersHorizontalIcon className="size-4" />
             Settings
           </TabsTrigger>

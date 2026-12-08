@@ -54,7 +54,7 @@ const SettingsPanel = ({
   };
 
   return (
-    <div className="flex flex-col md:flex-row md:items-start">
+    <div className="flex w-full flex-col md:mx-auto md:max-w-2xl md:flex-row md:items-start">
       <nav
         aria-label="Settings sections"
         className="hidden w-52 shrink-0 flex-col border-r md:flex"
