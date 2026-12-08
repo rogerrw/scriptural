@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart3Icon, SlidersHorizontalIcon, UsersIcon } from 'lucide-react';
 
@@ -14,6 +14,7 @@ import {
   settingsSectionHref,
 } from '@/lib/settingsSection';
 import type { DarkThemeId, LightThemeId, ViewMode } from '@/lib/theme';
+import ProfileImageEditor from './ProfileImageEditor';
 import SettingsPanel, { type SettingsSection } from './SettingsPanel';
 
 const PLACEHOLDER_LEVEL = 1;
@@ -57,6 +58,12 @@ const Profile = ({
   viewMode: ViewMode;
 }) => {
   const router = useRouter();
+  const [shownImage, setShownImage] = useState(image);
+  const [seenImage, setSeenImage] = useState(image);
+  if (image !== seenImage) {
+    setSeenImage(image);
+    setShownImage(image);
+  }
 
   useEffect(() => {
     rememberAccountTab(tab);
@@ -88,11 +95,14 @@ const Profile = ({
   return (
     <div className="flex w-full flex-col gap-8">
       <div className="flex w-full items-center gap-4 md:mx-auto md:max-w-2xl md:gap-8">
-        <ProfileMark
-          name={username}
-          image={image}
-          className="size-20 text-2xl md:size-24 md:text-3xl"
-        />
+        <div className="flex shrink-0 flex-col items-center">
+          <ProfileMark
+            name={username}
+            image={shownImage}
+            className="size-20 text-2xl md:size-24 md:text-3xl"
+          />
+          <ProfileImageEditor onSaved={setShownImage} />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div>
             <h1 className="whitespace-pre-wrap text-xl font-semibold">{username}</h1>

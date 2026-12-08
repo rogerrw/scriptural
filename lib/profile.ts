@@ -14,6 +14,15 @@ export function profileInitial(name: string | null | undefined): string {
   return first.toUpperCase();
 }
 
+const STORED_PROFILE_IMAGE = /^\/api\/profile-image\?v=\d{1,16}$/;
+
+export function profileImagePath(version: number): string {
+  if (!Number.isSafeInteger(version) || version < 0) {
+    throw new Error('Profile image version must be a non-negative integer.');
+  }
+  return `/api/profile-image?v=${version}`;
+}
+
 export function profileImageUrl(image: string | null | undefined): string | null {
   if (typeof image !== 'string') {
     return null;
@@ -22,6 +31,10 @@ export function profileImageUrl(image: string | null | undefined): string | null
   const trimmed = image.trim();
   if (!trimmed) {
     return null;
+  }
+
+  if (STORED_PROFILE_IMAGE.test(trimmed)) {
+    return trimmed;
   }
 
   try {

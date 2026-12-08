@@ -21,6 +21,7 @@ model User {
   password            String?
   emailVerified  DateTime?       @map("email_verified")
   image          String?
+  imageData      Bytes?          @map("image_data")
   created_at     DateTime        @default(now())
   updated_at     DateTime        @updatedAt
   role           UserRole        @default(USER)

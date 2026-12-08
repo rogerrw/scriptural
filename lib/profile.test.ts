@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileImageUrl, profileInitial, publicProfile } from './profile.ts';
+import { profileImagePath, profileImageUrl, profileInitial, publicProfile } from './profile.ts';
 
 test('the profile mark uses the first letter of the username', () => {
   assert.equal(profileInitial('Ada'), 'A');
@@ -27,6 +27,13 @@ test('a non-http image value is rejected', () => {
   assert.equal(profileImageUrl('/a.png'), null);
   assert.equal(profileImageUrl('javascript:alert(1)'), null);
   assert.equal(profileImageUrl('data:image/png;base64,abc'), null);
+  assert.equal(profileImageUrl('/api/profile-image'), null);
+  assert.equal(profileImageUrl('/api/profile-image?v=1&next=/'), null);
+});
+
+test('a saved profile image path is kept', () => {
+  assert.equal(profileImagePath(12), '/api/profile-image?v=12');
+  assert.equal(profileImageUrl(profileImagePath(12)), '/api/profile-image?v=12');
 });
 
 test('a stored username keeps its spaces', () => {
