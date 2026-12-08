@@ -39,7 +39,7 @@ The header is `relative`, so it stays in flow and does not sit over the body. Th
 
 `app/(protected)/search/page.tsx` puts the whole lookup form in one `flex flex-row gap-4` row inside a `Card` with `px-8`. The `Combobox` trigger is `w-[200px]`, the translation `SelectTrigger` is `w-[180px]`, and the chapter and verse `Input` controls are `w-full`. `AddVerseDialog` repeats that row with a `w-[120px]` translation trigger.
 
-`/account` is the profile page. Stats and Settings are tabs on that page. The tab list fills the page width. The selected tab uses the theme primary color. From `md` up, Settings has a left menu for Account, Review, Appearance, and Notifications. Below `md` those four are headings in one scrolling view, and the menu is absent. `/preferences` redirects to `/account?tab=settings`. Opening `/account` with no tab restores the last tab in the address: Stats, or Settings with its last pane. The **Review** form in the Settings tab already stacks its fields. Timezone and appearance save when they change. The review limit saves when the field blurs.
+`/account` is the profile page. Stats, Friends, and Settings are tabs on that page, in that order. The tab list fills the page width. Friends has no content yet. The selected tab uses the theme primary color. From `md` up, Settings has a left menu for Account, Review, Appearance, and Notifications. Below `md` those four are headings in one scrolling view, and the menu is absent. `/preferences` redirects to `/account?tab=settings`. Opening `/account` with no tab restores the last tab in the address: Stats, Friends, or Settings with its last pane. The **Review** form in the Settings tab already stacks its fields. Timezone and appearance save when they change. The review limit saves when the field blurs.
 
 The auth screens at `/auth/signin`, `/auth/register`, `/auth/verify`, and `/auth/error` are each a `flex justify-center` around a `Card` with `w-[350px]`. They sit directly under `app/layout.tsx`, so at the small step they have no shell inset and the card is wider than a 320px viewport.
 
@@ -148,7 +148,7 @@ The header itself is not an offender. It is `relative` and in flow, so it never 
 
 **R23.** The lookup form in `app/(protected)/search/page.tsx` stacks per R8. The `Combobox` trigger and the translation `SelectTrigger` are full width at the small step. The `PopoverContent` for the book list and the `SelectContent` for the translation list match the trigger width and stay inside the viewport.
 
-**R24.** `/account` shows Stats and Settings as tabs that fill the page width. The selected tab uses the theme primary color. From `md` up, Settings has a left menu for Account, Review, Appearance, and Notifications, and each item opens that pane. Below `md` the menu is absent and those four names are headings in one scrolling view. Those panes have no save button.
+**R24.** `/account` shows Stats, Friends, and Settings as tabs, in that order. The tab list fills the page width. Friends has no content yet. The selected tab uses the theme primary color. From `md` up, Settings has a left menu for Account, Review, Appearance, and Notifications, and each item opens that pane. Below `md` the menu is absent and those four names are headings in one scrolling view. Those panes have no save button.
 
 **R25.** The auth cards at `/auth/signin`, `/auth/register`, `/auth/verify`, and `/auth/error` fit a 320px viewport. They keep their 350px width above the small step.
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { BarChart3Icon, SlidersHorizontalIcon } from 'lucide-react';
+import { BarChart3Icon, SlidersHorizontalIcon, UsersIcon } from 'lucide-react';
 
 import ProfileMark from '@/component-library/profile-mark';
 import { Progress } from '@/component-library/progress';
@@ -109,13 +109,20 @@ const Profile = ({
         </div>
       </div>
       <Tabs value={tab} onValueChange={chooseTab}>
-        <TabsList className="grid h-16 w-full grid-cols-2 md:h-11">
+        <TabsList className="grid h-16 w-full grid-cols-3 md:h-11">
           <TabsTrigger
             value="stats"
             className="h-full flex-col gap-1 data-[state=active]:text-primary md:flex-row md:gap-2"
           >
             <BarChart3Icon className="size-4" />
             Stats
+          </TabsTrigger>
+          <TabsTrigger
+            value="friends"
+            className="h-full flex-col gap-1 data-[state=active]:text-primary md:flex-row md:gap-2"
+          >
+            <UsersIcon className="size-4" />
+            Friends
           </TabsTrigger>
           <TabsTrigger
             value="settings"
@@ -126,6 +133,7 @@ const Profile = ({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="stats" />
+        <TabsContent value="friends" />
         <TabsContent value="settings">
           <SettingsPanel
             section={section}
