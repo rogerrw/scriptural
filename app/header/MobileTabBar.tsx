@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboardIcon, ListIcon, PenLineIcon, SearchIcon } from 'lucide-react';
+import { ListIcon, PenLineIcon, SearchIcon, TrophyIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -28,8 +28,8 @@ const tabs = [
   },
   {
     href: '/',
-    label: 'Dashboard',
-    icon: LayoutDashboardIcon,
+    label: 'Global',
+    icon: TrophyIcon,
     isActive: (pathname: string) => pathname === '/',
   },
 ] as const;

@@ -73,7 +73,7 @@ Components that are not nested must not overlap.
 
 ### Header, drawer, page, and footer states
 
-Below `md`, a signed-in person uses `MobileTabBar` for the four primary destinations. Left to right they are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Dashboard** (`/`). Each item shows an icon and a label. The selected item uses `text-primary`. The bar is a sibling of `#app-body-container`, in flow, and hidden from `md` up. It is absent when there is no session. The drawer does not repeat those four links. Below `md` the footer is hidden, and **About**, **Support**, **Terms**, and **Privacy** are rows in the drawer.
+Below `md`, a signed-in person uses `MobileTabBar` for the four primary destinations. Left to right they are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Global** (`/`). **Global** uses a trophy icon. Each item shows an icon and a label. The selected item uses `text-primary`. The bar is a sibling of `#app-body-container`, in flow, and hidden from `md` up. It is absent when there is no session. The drawer does not repeat those four links. Below `md` the footer is hidden, and **About**, **Support**, **Terms**, and **Privacy** are rows in the drawer.
 
 Below `md` the header places the menu on the left. A signed-in header also places a round profile button on the right. The logo stays centered between them and does not overlap either control at `320px`. The menu trigger and the profile button are at least `44px` on each side. The menu is shown signed out as well, with the site links only. At `md` and up the menu and the profile button hide, `DesktopDailyReview` appears on the left, and `DesktopHeaderActions` appears on the right.
 
@@ -140,9 +140,9 @@ Static pages inherit the shared `#app-body-container` margin (`px-4` below `sm`,
 
 At `lg` and `xl`, `StaticContent` keeps `text-3xl` titles, `mt-8 gap-10` section rhythm, `text-base leading-relaxed` body copy, and `64px` total horizontal inset from `#app-body-container`.
 
-## Dashboard (`/`)
+## Global (`/`)
 
-This section covers `app/page.tsx`, `ReviewStreak`, and `ReviewYearHeatmap`.
+`/` is empty. The practiced-verse count, the completed-session count, `ReviewStreak`, and `ReviewYearHeatmap` render on the account Stats pane. `/dashboard` redirects to `/`.
 
 ### Current issues
 

@@ -26,7 +26,7 @@ Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from p
 
 **Review** on a verse set opens that set's verses even when none are due, capped at `reviewLimit`. **Review** on All verses opens every verse for that user. **Continue** on the end screen opens every verse for that user, soonest `nextReviewAt` first, including verses that are not due. A null `nextReviewAt` sorts before any timestamp. Continue does not resume an open session. It ends any open unplanned session, then starts a new one. The open Daily Review plan stays open. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
 
-The home count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
+The Stats pane count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
 
 ### Profile
 
@@ -36,7 +36,7 @@ The home count of completed review sessions counts rows with `endedAt` set. The 
 
 Opening `/account` without a tab restores the last tab. Stats returns to `/account?tab=stats`. Friends returns to `/account?tab=friends`. Settings returns to `/account?tab=settings&section=` plus the last pane, Account, Review, Appearance, or Notifications. Choosing a tab writes the `account-tab` cookie. Choosing a pane also writes the `settings-section` cookie.
 
-The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts stay on the home page.
+The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts, the seven-day streak, and the year heatmap are on the Stats pane. `/` shows nothing. Below `md` that route is the Global tab, with a trophy icon.
 
 ### Sign-in
 

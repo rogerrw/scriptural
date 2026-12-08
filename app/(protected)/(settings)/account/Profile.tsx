@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart3Icon, SlidersHorizontalIcon, UsersIcon } from 'lucide-react';
 
@@ -13,9 +13,8 @@ import {
   rememberSettingsSection,
   settingsSectionHref,
 } from '@/lib/settingsSection';
-import type { DarkThemeId, LightThemeId, ViewMode } from '@/lib/theme';
 import ProfileImageEditor from './ProfileImageEditor';
-import SettingsPanel, { type SettingsSection } from './SettingsPanel';
+import type { SettingsSection } from './SettingsPanel';
 
 const PLACEHOLDER_LEVEL = 1;
 const PLACEHOLDER_EXPERIENCE = 0;
@@ -34,13 +33,7 @@ const Profile = ({
   username,
   memberSince,
   image,
-  email,
-  reviewLimit,
-  timezone,
-  punctuationRequired,
-  lightTheme,
-  darkTheme,
-  viewMode,
+  children,
 }: {
   tab: ProfileTab;
   tabSpecified: boolean;
@@ -49,13 +42,7 @@ const Profile = ({
   username: string;
   memberSince: string;
   image: string | null;
-  email: string;
-  reviewLimit: number;
-  timezone: string | null;
-  punctuationRequired: boolean;
-  lightTheme: LightThemeId;
-  darkTheme: DarkThemeId;
-  viewMode: ViewMode;
+  children: ReactNode;
 }) => {
   const router = useRouter();
   const [shownImage, setShownImage] = useState(image);
@@ -136,20 +123,9 @@ const Profile = ({
             Settings
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="stats" />
+        <TabsContent value="stats">{tab === 'stats' ? children : null}</TabsContent>
         <TabsContent value="friends" />
-        <TabsContent value="settings">
-          <SettingsPanel
-            section={section}
-            reviewLimit={reviewLimit}
-            email={email}
-            timezone={timezone}
-            punctuationRequired={punctuationRequired}
-            lightTheme={lightTheme}
-            darkTheme={darkTheme}
-            viewMode={viewMode}
-          />
-        </TabsContent>
+        <TabsContent value="settings">{tab === 'settings' ? children : null}</TabsContent>
       </Tabs>
     </div>
   );
