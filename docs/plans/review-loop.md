@@ -19,7 +19,7 @@ Execution starts only on an explicit go.
 ## Aligned decisions still open
 
 - Drop the in-attempt Restart. The only redo is post-grade practice on the results card.
-- The card grows with the passage. The review pane scrolls. The passage does not get its own `ScrollArea`.
+- The card stays a fixed height, `h-72` below `md` and `md:h-96` from `md` up. The passage scrolls inside the card. Below `md` the typer sits at the top of the page content. From `md` up it is centered there.
 - Punctuation is `User.punctuationRequired`, default true. The typer asterisk and the Preferences Review section both write that column and save on change.
 - Always show `words hidden:` plus the honest skip rate. No Show difficulty toggle.
 - Drop idle-time exclusion. Grade elapsed time stays the last keystroke timestamp. The clock stays wall time from attempt start.
@@ -37,22 +37,20 @@ Execution starts only on an explicit go.
 ## Landing order
 
 1. `VT-1` Drop Restart
-2. `VT-2` Growing card
-3. `VT-3` Punctuation setting
-4. `VT-4` Words hidden
-5. `VR-1` Results card
-6. `VR-2` Practice redo
+2. `VT-3` Punctuation setting
+3. `VT-4` Words hidden
+4. `VR-1` Results card
+5. `VR-2` Practice redo
 
 ## Dependency graph
 
-All six PRs are one stack from current `main` (PR 65 included). None is independent.
+The remaining PRs are one stack from current `main` (PR 65 included). None is independent. `VT-2` is not in the stack. The fixed-height card is the expected layout.
 
 ```
 main (PR 65)
   └─ VT-1 Drop Restart
-       └─ VT-2 Growing card
-            └─ VT-3 Punctuation setting
-                 └─ VT-4 Words hidden
+       └─ VT-3 Punctuation setting
+            └─ VT-4 Words hidden
                       └─ VR-1 Results card
                            └─ VR-2 Practice redo
 ```
@@ -61,9 +59,9 @@ main (PR 65)
 
 Every PR in this stack changes an interaction. Wait for operator review before merge.
 
-Subtract Restart before reshaping the card. Do not add the results Redo button until Restart is gone, so the sitting has one redo story.
+Do not add the results Redo button until Restart is gone, so the sitting has one redo story.
 
-Shell constraint for `VT-2`. `app/layout.tsx` sets `overflow-hidden` on `#app-container` and `#app-body-container`. "The page scrolls" means the review route becomes the scrollport. Do not keep a `ScrollArea` around the passage.
+The typer card stays a fixed height. Below `md` it sits at the top of the page content. From `md` up it is centered. The passage keeps its `ScrollArea`. Do not grow the card with the verse.
 
 ## VT-1 Drop Restart
 
@@ -90,33 +88,11 @@ The typing card has no restart control under the queue bar. Overlay, caret, cloc
 
 ## VT-2 Growing card
 
-- [ ] Depends on `VT-1`.
-
-### Files
-
-- `component-library/verseTyper/index.tsx`
-- `app/(protected)/review/ReviewSession.tsx`
-- `app/(protected)/review/page.tsx` if the review pane must become the scrollport
-- `app/layout.tsx` only if a review-scoped overflow change cannot live on the review route
-
-### One change
-
-Drop `h-72`, `md:h-96`, `overflow-hidden` on the card, and the passage `ScrollArea`. The card is `min-h-48`, `max-w-3xl`, and grows with the passage. The review pane scrolls. Keep the caret. Scroll the review pane so the caret line stays in view on a long verse. Keep overlay, clock, and queue bar.
-
-### Result you see
-
-A short verse sits in a centered card with spare height. A long verse grows the card. The review pane scrolls. The passage is not in an inner scroller.
-
-### Verification
-
-- [ ] Unit. Existing typing tests still pass.
-- [ ] Live. Desktop and 320 px. (1) Short verse, card taller than the line, no inner scrollbar. (2) Long saved verse, card grows, review pane scrolls, caret stays on screen while typing. (3) Overlay still centers, sticky on a tall card. (4) `scrollWidth === clientWidth` at 320 px. Header and footer stay visible at rest.
-- [ ] Perf. Measure key-to-caret-paint on a 200 character verse before and after. Fail if median exceeds 50 ms or 2× the PR 65 baseline. A 1,000 character verse must scroll the caret line without more than 100 ms of jank.
-- [ ] Operator review before merge.
+Withdrawn. The card stays `h-72` below `md` and `md:h-96` from `md` up. The passage scrolls inside the card. Below `md` the typer sits at the top of the page content. From `md` up it is centered. See [verse typer](../prd/verse-typer.md) R2.
 
 ## VT-3 Punctuation setting
 
-- [ ] Depends on `VT-2`.
+- [ ] Depends on `VT-1`.
 
 ### Files
 

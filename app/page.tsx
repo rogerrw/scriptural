@@ -44,7 +44,7 @@ const HomePage = async () => {
   );
 
   return (
-    <div className="fadein mx-8">
+    <div className="fadein">
       <StoreBrowserTimezone stored={account?.timezone ?? null} />
       <p>Practiced verses: {practicedVerses}</p>
       <p>Completed review sessions: {completedReviewSessions}</p>

@@ -1,12 +1,12 @@
 # View mode
 
-This document is a reference for the light and dark control in **Appearance**. Open questions are not requirements. [Themability](themability.md) owns theme ids and palettes. The footer control that writes `viewMode` stays.
+This document is a reference for the light and dark control in **Appearance**. Open questions are not requirements. [Themability](themability.md) owns theme ids and palettes. The control that writes `viewMode` stays. From `md` up it is the footer icon. Below `md` it is the labeled row in the header menu.
 
 ## Current behavior
 
 `User.viewMode` is `light` or `dark`, default `dark`. `accountViewMode` maps a null or unknown value to `dark`. `themeMarkers` turns that value into the `dark` class on `html` and `data-mode` on `body`.
 
-`ViewModeToggle` in `app/footer.tsx` is shown for a signed-in person. It is one icon button. The icon is the mode it will switch to. A press writes `viewMode` through `updateAppearance`, updates the session, and refreshes. A failed write restores the previous mode on the shell and on the button.
+`ViewModeToggle` in `app/ViewModeToggle.tsx` is shown for a signed-in person. From `md` up the footer shows it as one icon button. Below `md` the header menu shows the same control as a labeled row, and the footer is hidden. The icon is the mode it will switch to. A press writes `viewMode` through `updateAppearance`, updates the session, and refreshes. A failed write restores the previous mode on the shell and on the button.
 
 `AppearanceSection` edits `lightTheme` and `darkTheme` with two selects. It does not read or write `viewMode`. `component-library/toggle` is a single pressed-or-not control. The app does not include a toggle group, and `package.json` depends on `@radix-ui/react-toggle` only.
 
@@ -24,7 +24,7 @@ This document is a reference for the light and dark control in **Appearance**. O
 
 ## Out of scope
 
-Removing the footer button is out of scope. Changing `lightTheme`, `darkTheme`, or the palettes is out of scope. A view mode for signed-out pages is out of scope. The footer button stays hidden without a session.
+Removing the control is out of scope. Below `md` it lives in the header menu. From `md` up it stays in the footer. Changing `lightTheme`, `darkTheme`, or the palettes is out of scope. A view mode for signed-out pages is out of scope. The control stays hidden without a session.
 
 ## Decided
 
