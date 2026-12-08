@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { MoonIcon, SunIcon } from 'lucide-react';
 import { updateAppearance } from '@/actions/theme';
-import { FormError, FormSuccess } from '@/app/ui/formMessage';
 import { Label } from '@/component-library/label';
 import {
   Select,
@@ -13,21 +13,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/component-library/select';
+import { toast } from '@/component-library/toast/use-toast';
+import { ToggleGroup, ToggleGroupItem } from '@/component-library/toggle-group';
 import {
   DARK_THEME_OPTIONS,
   isDarkThemeId,
   isLightThemeId,
   LIGHT_THEME_OPTIONS,
+  themeMarkers,
   type DarkThemeId,
   type LightThemeId,
+  type ViewMode,
 } from '@/lib/theme';
+
+function applyViewMode(viewMode: ViewMode) {
+  const markers = themeMarkers(viewMode);
+  document.documentElement.classList.toggle('dark', markers.darkClass);
+  document.body.dataset.mode = markers.dataMode;
+}
 
 const AppearanceSection = ({
   lightTheme,
   darkTheme,
+  viewMode,
 }: {
   lightTheme: LightThemeId;
   darkTheme: DarkThemeId;
+  viewMode: ViewMode;
 }) => {
   const router = useRouter();
   const { update } = useSession();
@@ -37,9 +49,16 @@ const AppearanceSection = ({
   const [darkSelected, setDarkSelected] = useState(darkTheme);
   const [darkSaved, setDarkSaved] = useState(darkTheme);
   const [darkSeen, setDarkSeen] = useState(darkTheme);
-  const [error, setError] = useState<string | undefined>();
-  const [success, setSuccess] = useState<string | undefined>();
+  const [modeSelected, setModeSelected] = useState(viewMode);
+  const [modeSaved, setModeSaved] = useState(viewMode);
+  const [modeSeen, setModeSeen] = useState(viewMode);
   const [saving, setSaving] = useState(false);
+
+  if (viewMode !== modeSeen) {
+    setModeSeen(viewMode);
+    setModeSelected(viewMode);
+    setModeSaved(viewMode);
+  }
 
   if (lightTheme !== lightSeen) {
     setLightSeen(lightTheme);
@@ -61,8 +80,6 @@ const AppearanceSection = ({
     setSaved: (next: T) => void,
   ) => {
     setSelected(value);
-    setError(undefined);
-    setSuccess(undefined);
     setSaving(true);
 
     void (async () => {
@@ -70,7 +87,7 @@ const AppearanceSection = ({
         const result = await updateAppearance({ [field]: value });
         if ('error' in result) {
           setSelected(previous);
-          setError(result.error);
+          toast({ variant: 'error', description: result.error });
           return;
         }
 
@@ -78,16 +95,59 @@ const AppearanceSection = ({
         if (!nextSession) {
           await updateAppearance({ [field]: previous });
           setSelected(previous);
-          setError('Theme could not be saved.');
+          toast({ variant: 'error', description: 'Theme could not be saved.' });
           return;
         }
 
         setSaved(value);
-        setSuccess(result.success);
         router.refresh();
       } catch {
         setSelected(previous);
-        setError('Theme could not be saved.');
+        toast({ variant: 'error', description: 'Theme could not be saved.' });
+      } finally {
+        setSaving(false);
+      }
+    })();
+  };
+
+  const chooseMode = (value: string) => {
+    if (value !== 'light' && value !== 'dark') {
+      return;
+    }
+    if (value === modeSaved || saving) {
+      return;
+    }
+
+    const previous = modeSaved;
+    setModeSelected(value);
+    applyViewMode(value);
+    setSaving(true);
+
+    void (async () => {
+      try {
+        const result = await updateAppearance({ viewMode: value });
+        if ('error' in result) {
+          setModeSelected(previous);
+          applyViewMode(previous);
+          toast({ variant: 'error', description: result.error });
+          return;
+        }
+
+        const nextSession = await update({ viewMode: value });
+        if (!nextSession) {
+          await updateAppearance({ viewMode: previous });
+          setModeSelected(previous);
+          applyViewMode(previous);
+          toast({ variant: 'error', description: 'Theme could not be saved.' });
+          return;
+        }
+
+        setModeSaved(value);
+        router.refresh();
+      } catch {
+        setModeSelected(previous);
+        applyViewMode(previous);
+        toast({ variant: 'error', description: 'Theme could not be saved.' });
       } finally {
         setSaving(false);
       }
@@ -110,38 +170,60 @@ const AppearanceSection = ({
 
   return (
     <div id="appearance-settings" className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Appearance</h1>
-      <FormError message={error} />
-      <FormSuccess message={success} />
+      <h2 className="text-lg font-semibold">Appearance</h2>
       <div>
-        <Label htmlFor="light-theme">Light theme</Label>
-        <Select value={lightSelected} disabled={saving} onValueChange={chooseLight}>
-          <SelectTrigger id="light-theme" className="w-64">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LIGHT_THEME_OPTIONS.map((option) => (
-              <SelectItem key={option.id} value={option.id}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Label id="view-mode-label">View mode</Label>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          className="mt-2 justify-start"
+          value={modeSelected}
+          disabled={saving}
+          aria-labelledby="view-mode-label"
+          onValueChange={chooseMode}
+        >
+          <ToggleGroupItem value="light" className="gap-2">
+            <SunIcon />
+            Light
+          </ToggleGroupItem>
+          <ToggleGroupItem value="dark" className="gap-2">
+            <MoonIcon />
+            Dark
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
-      <div>
-        <Label htmlFor="dark-theme">Dark theme</Label>
-        <Select value={darkSelected} disabled={saving} onValueChange={chooseDark}>
-          <SelectTrigger id="dark-theme" className="w-64">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {DARK_THEME_OPTIONS.map((option) => (
-              <SelectItem key={option.id} value={option.id}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-col gap-4">
+        <h3 className="text-base font-semibold">Themes</h3>
+        <div>
+          <Label htmlFor="light-theme">Light theme</Label>
+          <Select value={lightSelected} disabled={saving} onValueChange={chooseLight}>
+            <SelectTrigger id="light-theme" className="w-full md:max-w-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LIGHT_THEME_OPTIONS.map((option) => (
+                <SelectItem key={option.id} value={option.id}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="dark-theme">Dark theme</Label>
+          <Select value={darkSelected} disabled={saving} onValueChange={chooseDark}>
+            <SelectTrigger id="dark-theme" className="w-full md:max-w-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DARK_THEME_OPTIONS.map((option) => (
+                <SelectItem key={option.id} value={option.id}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
     </div>
   );

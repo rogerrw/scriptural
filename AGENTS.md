@@ -30,9 +30,9 @@ The home count of completed review sessions counts rows with `endedAt` set. The 
 
 ### Profile
 
-`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The **Profile** panel reads those two columns and writes neither.
+`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL, and otherwise the first letter of the username. A level bar on that header is a placeholder and does not read `experience`.
 
-Email, password, `emailVerified`, `role`, `timezone`, `reviewLimit`, `image`, and `experience` stay off that panel. Practice counts stay on the home page.
+The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit saves when the field blurs. A failed settings save shows an error toast. A successful save shows none. Practice counts stay on the home page.
 
 ### Sign-in
 
@@ -48,4 +48,4 @@ Account settings are columns on `User`. `viewMode` defaults to `dark`. `lightThe
 
 `lib/theme.ts` lists the ids. A null or unknown stored value resolves to that column's default. `updateAppearance` in `actions/theme.ts` is the only writer. It refuses a value outside the list.
 
-`app/layout.tsx` reads the three fields from the session. The `jwt` callback in `auth.ts` copies them from the user row. Signed-in people switch `viewMode` from the footer at `md` and up, and from the labeled row in the header menu below `md`. **Appearance** edits `lightTheme` and `darkTheme`. The control sets the `dark` class and `data-mode` before `updateAppearance` responds. **Appearance** updates its selected id before that call responds. Both write the saved value onto the session. A rejected save restores the previous value. With no session the control is absent, and the page stays dark.
+`app/layout.tsx` reads the three fields from the session. The `jwt` callback in `auth.ts` copies them from the user row. Signed-in people switch `viewMode` from the footer at `md` and up, from the labeled row in the header menu below `md`, and from the Light and Dark toggle group in **Appearance**. **Appearance** edits `lightTheme` and `darkTheme`. The control sets the `dark` class and `data-mode` before `updateAppearance` responds. **Appearance** updates its selected id before that call responds. Both write the saved value onto the session. A rejected save restores the previous value. With no session the control is absent, and the page stays dark.

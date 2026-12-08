@@ -19,7 +19,7 @@ The outer inset is set four more times below the shell, so the left edge lands i
 
 Tailwind uses its default breakpoints. `sm` is 640px, `md` is 768px, `lg` is 1024px, and `xl` is 1280px. `tailwind.config.ts` does not change them. Almost every responsive utility in the app is an `md` utility. No file uses `sm`, `lg`, or `xl` for layout.
 
-The header is `relative`, so it stays in flow and does not sit over the body. The logo `Link` inside it is `absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`. Below `md` a signed-in header places the menu on the left and a round profile button on the right. The profile links to `/account`. It shows `User.image` when that value is an `http` or `https` URL, and a placeholder when it is missing or not. The logo carries `z-0`. The menu and the profile carry `z-10`. `DesktopDailyReview` and `DesktopHeaderActions` are `hidden md:inline-flex` and `hidden md:flex`.
+The header is `relative`, so it stays in flow and does not sit over the body. The logo `Link` inside it is `absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`. Below `md` a signed-in header places the menu on the left and a round profile button on the right. The profile links to `/account`. It shows `User.image` when that value is an `http` or `https` URL, and the first letter of the username otherwise. The desktop account menu uses the same mark. The logo carries `z-0`. The menu and the profile carry `z-10`. `DesktopDailyReview` and `DesktopHeaderActions` are `hidden md:inline-flex` and `hidden md:flex`.
 
 `MobileHeaderMenu` in `app/header/PrivateHeaderActions.tsx` is the small-step menu. The trigger is `md:hidden`. The drawer is a portaled `DialogPrimitive.Content` with `fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw]` over a `fixed inset-0 z-50 bg-black/80` overlay. Signed out, it lists **About**, **Support**, **Terms**, and **Privacy**. Signed in, it adds **Account settings**, **Toggle light mode** or **Toggle dark mode**, and **Logout**. It does not repeat **Review**, **Search**, **List**, or **Dashboard**. Those four are the mobile tab bar.
 
@@ -39,7 +39,7 @@ The header is `relative`, so it stays in flow and does not sit over the body. Th
 
 `app/(protected)/search/page.tsx` puts the whole lookup form in one `flex flex-row gap-4` row inside a `Card` with `px-8`. The `Combobox` trigger is `w-[200px]`, the translation `SelectTrigger` is `w-[180px]`, and the chapter and verse `Input` controls are `w-full`. `AddVerseDialog` repeats that row with a `w-[120px]` translation trigger.
 
-`AccountSections` is `flex gap-8` with a `w-48` button nav beside the panel. The **Review** form already stacks its fields.
+`/account` is the profile page. Stats and Settings are tabs on that page. The tab list fills the page width. The selected tab uses the theme primary color. From `md` up, Settings has a left menu for Account, Review, Appearance, and Notifications. Below `md` those four are headings in one scrolling view, and the menu is absent. `/preferences` redirects to `/account?tab=settings`. The **Review** form in the Settings tab already stacks its fields. Timezone and appearance save when they change. The review limit saves when the field blurs.
 
 The auth screens at `/auth/signin`, `/auth/register`, `/auth/verify`, and `/auth/error` are each a `flex justify-center` around a `Card` with `w-[350px]`. They sit directly under `app/layout.tsx`, so at the small step they have no shell inset and the card is wider than a 320px viewport.
 
@@ -83,7 +83,7 @@ Each project ships on its own. A later project inherits the shell and does not s
 **Does not redo.** The outer inset, the dialog base, or `VerseCard`. P6 owns the card.
 
 **P8. User account pages.**
-**Owns.** `app/(protected)/account/page.tsx`, `app/(protected)/account/AccountSections.tsx`.
+**Owns.** `app/(protected)/(settings)/account/page.tsx`, `app/(protected)/(settings)/account/Profile.tsx`.
 **Ships.** A section picker that works without a fixed width sidebar at the small step. The **Review** form and its **Save** button reachable without horizontal scroll.
 **Does not redo.** The outer inset. The field stacking inside the **Review** form already matches R8.
 
@@ -104,11 +104,11 @@ Each project ships on its own. A later project inherits the shell and does not s
 
 **R5.** The document does not scroll at 320px wide on any route, horizontally or vertically. `#app-body-container` is the vertical scrollport. The header, the desktop footer, and the mobile tab bar sit outside it. The heatmap's own scroll area in `ReviewYearHeatmap` is the one allowed horizontal scroll, and it scrolls inside its box. A surface that already owns an inner scroll area, such as a verse set list or the verse passage, keeps that scroll area.
 
-**R6.** No element inside the page body keeps a fixed pixel width wider than its content box at the small step. The widths to remove or cap are `w-80 max-w-80` in `app/(protected)/verse_sets/layout.tsx`, `w-[350px]` on the four auth cards, `w-[200px]` on the `Combobox` trigger, `w-[180px]` and `w-[120px]` on the translation `SelectTrigger`, `w-48` on the account nav, and `mx-32` on `VerseTyper`.
+**R6.** No element inside the page body keeps a fixed pixel width wider than its content box at the small step. The widths to remove or cap are `w-80 max-w-80` in `app/(protected)/verse_sets/layout.tsx`, `w-[350px]` on the four auth cards, `w-[200px]` on the `Combobox` trigger, `w-[180px]` and `w-[120px]` on the translation `SelectTrigger`, and `mx-32` on `VerseTyper`. The account page no longer has a `w-48` nav.
 
 **R7.** A fixed width that is correct on desktop is kept as a cap rather than deleted. An auth card is full width up to 350px. A combobox trigger is full width up to its desktop width.
 
-**R8.** Every form row with more than one control stacks vertically at the small step, and each control fills the row. The rows are the `flex flex-row gap-4` form in `app/(protected)/search/page.tsx`, the `flex flex-row gap-4 py-4` row in `AddVerseDialog`, and the button row in `VerseSetContent`. The **Review** form in `AccountSections` already stacks and does not change.
+**R8.** Every form row with more than one control stacks vertically at the small step, and each control fills the row. The rows are the `flex flex-row gap-4` form in `app/(protected)/search/page.tsx`, the `flex flex-row gap-4 py-4` row in `AddVerseDialog`, and the button row in `VerseSetContent`. The **Review** form in the Settings tab already stacks and does not change.
 
 **R9.** A visual component that is not nested in the DOM inside its neighbor does not overlap that neighbor. The offenders are these.
 
@@ -124,7 +124,7 @@ The header itself is not an offender. It is `relative` and in flow, so it never 
 
 **R11.** Information that only a tooltip carries is reachable without hover at the small step. Each tooltip either has a visible label beside its trigger or its content is available from a tap. The tooltips are the header icon labels in `DesktopHeaderActions`, the day labels in `ReviewStreak`, and the day counts in `ReviewYearHeatmap`.
 
-**R12.** Below `md`, a signed-in person reaches the four primary destinations from the mobile tab bar. Left to right they are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Dashboard** (`/`). Each item shows an icon and a text label. The selected item uses `text-primary`. The others use `text-muted-foreground`. The bar is absent when there is no session. `DesktopDailyReview` and `DesktopHeaderActions` stay `md` and up. The drawer does not repeat those four links. Signed out, the drawer lists **About**, **Support**, **Terms**, and **Privacy**. Signed in, it adds **Account settings**, the labeled view-mode control, and **Logout**. A round profile button on the right of the header links to `/account`. It shows `User.image` when that value is an `http` or `https` URL, and a placeholder otherwise.
+**R12.** Below `md`, a signed-in person reaches the four primary destinations from the mobile tab bar. Left to right they are **Review** (`/review`), **Search** (`/search`), **List** (`/verse_sets`), and **Dashboard** (`/`). Each item shows an icon and a text label. The selected item uses `text-primary`. The others use `text-muted-foreground`. The bar is absent when there is no session. `DesktopDailyReview` and `DesktopHeaderActions` stay `md` and up. The drawer does not repeat those four links. Signed out, the drawer lists **About**, **Support**, **Terms**, and **Privacy**. Signed in, it adds **Account settings**, the labeled view-mode control, and **Logout**. A round profile button on the right of the header links to `/account`. It shows `User.image` when that value is an `http` or `https` URL, and the first letter of the username otherwise. The desktop account menu uses the same mark.
 
 **R13.** Below `md` the footer is hidden. **About**, **Support**, **Terms**, and **Privacy** are rows in the header menu, and they stay reachable at 320px. From `md` up they stay in the footer with the view-mode icon. The footer takes its horizontal inset from R2 and does not push the page wider.
 
@@ -148,11 +148,11 @@ The header itself is not an offender. It is `relative` and in flow, so it never 
 
 **R23.** The lookup form in `app/(protected)/search/page.tsx` stacks per R8. The `Combobox` trigger and the translation `SelectTrigger` are full width at the small step. The `PopoverContent` for the book list and the `SelectContent` for the translation list match the trigger width and stay inside the viewport.
 
-**R24.** `AccountSections` stacks at the small step. The section picker is a stacked list of the same section buttons, above the panel, not tabs and not a select. The **Save** button stays reachable. The side by side layout returns at `md`.
+**R24.** `/account` shows Stats and Settings as tabs that fill the page width. The selected tab uses the theme primary color. From `md` up, Settings has a left menu for Account, Review, Appearance, and Notifications, and each item opens that pane. Below `md` the menu is absent and those four names are headings in one scrolling view. Those panes have no save button.
 
 **R25.** The auth cards at `/auth/signin`, `/auth/register`, `/auth/verify`, and `/auth/error` fit a 320px viewport. They keep their 350px width above the small step.
 
-**R26.** Every interactive control is at least 44px on its short side at the small step. The controls to check are the drawer trigger, the drawer rows, the profile button, each tab-bar item, the `VerseCard` keyboard and delete buttons, and the account section buttons. From `md` up the footer links and the view-mode icon are included.
+**R26.** Every interactive control is at least 44px on its short side at the small step. The controls to check are the drawer trigger, the drawer rows, the profile button, each tab-bar item, and the `VerseCard` keyboard and delete buttons. From `md` up the footer links and the view-mode icon are included.
 
 ## Out of scope
 

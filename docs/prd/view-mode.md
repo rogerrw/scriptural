@@ -1,6 +1,6 @@
 # View mode
 
-This document is a reference for the light and dark control in **Appearance**. Open questions are not requirements. [Themability](themability.md) owns theme ids and palettes. The control that writes `viewMode` stays. From `md` up it is the footer icon. Below `md` it is the labeled row in the header menu.
+This document is a reference for the light and dark control in **Appearance**. Open questions are not requirements. [Themability](themability.md) owns theme ids and palettes. The controls that write `viewMode` stay. From `md` up one is the footer icon. Below `md` one is the labeled row in the header menu. **Appearance** writes the same column.
 
 ## Current behavior
 
@@ -8,7 +8,7 @@ This document is a reference for the light and dark control in **Appearance**. O
 
 `ViewModeToggle` in `app/ViewModeToggle.tsx` is shown for a signed-in person. From `md` up the footer shows it as one icon button. Below `md` the header menu shows the same control as a labeled row, and the footer is hidden. The icon is the mode it will switch to. A press writes `viewMode` through `updateAppearance`, updates the session, and refreshes. A failed write restores the previous mode on the shell and on the button.
 
-`AppearanceSection` edits `lightTheme` and `darkTheme` with two selects. It does not read or write `viewMode`. `component-library/toggle` is a single pressed-or-not control. The app does not include a toggle group, and `package.json` depends on `@radix-ui/react-toggle` only.
+`AppearanceSection` edits `lightTheme` and `darkTheme` with two selects. Above those selects, a toggle group writes `viewMode`. The left side reads Light and the right side reads Dark. The pressed side is the resolved mode. Choosing the pressed side writes nothing. Choosing the other side uses the same save as the footer button.
 
 ## Requirements
 

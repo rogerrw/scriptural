@@ -4,19 +4,19 @@ This document is a reference for showing the signed-in person their email and th
 
 ## Current behavior
 
-`/account` shows the username, **Member since**, and the timezone. The query selects `name`, `created_at`, `timezone`, and `reviewLimit`. It does not select `email` or `password`.
+`/account` shows the username and **Member since** beside the profile mark. The Account pane shows **Email** at the top in a read-only text input, then the timezone. The query selects `name`, `email`, `created_at`, `timezone`, `reviewLimit`, `image`, `lightTheme`, `darkTheme`, `viewMode`, and `punctuationRequired`. It does not select `password`.
 
 `User.email` is the stored address. `User.password` is a bcrypt hash, or null when the account has no password. Apple sign-in can leave `password` null. The hash is what `bcrypt.compare` checks at sign-in. The plaintext password is not stored.
 
 ## Requirements
 
-**R1.** The account page shows **Email** under **Member since**. The value is the stored `email`, including spaces if any are stored. The value is text. It is not an input.
+**R1.** The Account pane shows **Email** at the top. The value is the stored `email`, including spaces if any are stored. The value is a text input that cannot be edited.
 
 **R2.** The account page shows **Password** under **Email**. When `password` is non-null, the line reads `Password is set.` When `password` is null, the line reads `No password is set.`
 
 **R3.** The page load that reads the account does not select the password string. It selects a boolean for whether the column is non-null. The client component receives that boolean and the email. It never receives the hash.
 
-**R4.** The block has no input, no reveal control, no copy control, and no button for these two lines. The timezone control stays as it is.
+**R4.** The email field cannot be edited. The block has no reveal control, no copy control, and no button for these two lines. The timezone control stays as it is.
 
 ## Out of scope
 

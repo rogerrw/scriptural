@@ -1,0 +1,97 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+
+import { cn } from '@/lib/utils';
+import type { DarkThemeId, LightThemeId, ViewMode } from '@/lib/theme';
+import AccountSection from './AccountSection';
+import AppearanceSection from '../preferences/AppearanceSection';
+import ReviewSection from '../preferences/ReviewSection';
+
+export type SettingsSection = 'account' | 'review' | 'appearance' | 'notifications';
+
+const SECTIONS: { id: SettingsSection; label: string }[] = [
+  { id: 'account', label: 'Account' },
+  { id: 'review', label: 'Review' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'notifications', label: 'Notifications' },
+];
+
+const SettingsPanel = ({
+  section,
+  reviewLimit,
+  email,
+  timezone,
+  punctuationRequired,
+  lightTheme,
+  darkTheme,
+  viewMode,
+}: {
+  section: SettingsSection;
+  reviewLimit: number;
+  email: string;
+  timezone: string | null;
+  punctuationRequired: boolean;
+  lightTheme: LightThemeId;
+  darkTheme: DarkThemeId;
+  viewMode: ViewMode;
+}) => {
+  const router = useRouter();
+
+  const chooseSection = (value: SettingsSection) => {
+    if (value === section) {
+      return;
+    }
+    router.replace(
+      value === 'account' ? '/account?tab=settings' : `/account?tab=settings&section=${value}`,
+    );
+  };
+
+  return (
+    <div className="flex flex-col md:flex-row md:items-start">
+      <nav
+        aria-label="Settings sections"
+        className="hidden w-52 shrink-0 flex-col border-r md:flex"
+      >
+        {SECTIONS.map((item) => {
+          const selected = item.id === section;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={selected ? 'true' : undefined}
+              className={cn(
+                'px-3 py-2 text-left text-sm',
+                selected
+                  ? 'bg-accent text-primary'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+              onClick={() => chooseSection(item.id)}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="flex min-w-0 flex-1 flex-col gap-10 pt-4 md:gap-0 md:pl-6 md:pt-0">
+        <div className={cn(section !== 'account' && 'md:hidden')}>
+          <AccountSection email={email} timezone={timezone} />
+        </div>
+        <div className={cn(section !== 'review' && 'md:hidden')}>
+          <ReviewSection reviewLimit={reviewLimit} punctuationRequired={punctuationRequired} />
+        </div>
+        <div className={cn(section !== 'appearance' && 'md:hidden')}>
+          <AppearanceSection lightTheme={lightTheme} darkTheme={darkTheme} viewMode={viewMode} />
+        </div>
+        <div className={cn(section !== 'notifications' && 'md:hidden')}>
+          <div className="flex flex-col gap-4">
+            <h2 className="text-lg font-semibold">Notifications</h2>
+            <p>This setting is not available yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SettingsPanel;

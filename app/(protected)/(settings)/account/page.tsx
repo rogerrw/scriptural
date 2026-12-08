@@ -1,9 +1,31 @@
 import { auth } from '@/auth';
 import { publicProfile } from '@/lib/profile';
+import { punctuationRequired } from '@/lib/reviewSettings';
+import { accountDarkTheme, accountLightTheme, accountViewMode } from '@/lib/theme';
 import prisma from '@/prisma';
-import AccountSection from './AccountSection';
+import Profile, { type ProfileTab } from './Profile';
+import { type SettingsSection } from './SettingsPanel';
 
-const AccountPage = async () => {
+type SearchParams = { [key: string]: string | string[] | undefined };
+
+function profileTab(value: string | string[] | undefined): ProfileTab {
+  const tab = Array.isArray(value) ? value[0] : value;
+  if (tab === 'stats') {
+    return 'stats';
+  }
+  return 'settings';
+}
+
+function settingsSection(value: string | string[] | undefined): SettingsSection {
+  const section = Array.isArray(value) ? value[0] : value;
+  if (section === 'review' || section === 'appearance' || section === 'notifications') {
+    return section;
+  }
+  return 'account';
+}
+
+const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
+  const params = await searchParams;
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {
@@ -12,7 +34,18 @@ const AccountPage = async () => {
 
   const account = await prisma.user.findUnique({
     where: { id: userId },
-    select: { name: true, created_at: true, timezone: true, reviewLimit: true },
+    select: {
+      name: true,
+      email: true,
+      created_at: true,
+      timezone: true,
+      reviewLimit: true,
+      image: true,
+      lightTheme: true,
+      darkTheme: true,
+      viewMode: true,
+      punctuationRequired: true,
+    },
   });
   if (!account) {
     throw new Error('Account settings rendered without an account');
@@ -22,12 +55,19 @@ const AccountPage = async () => {
 
   return (
     <div className="fadein flex w-full flex-col gap-4">
-      <h1 className="text-2xl font-bold">{profile.username}</h1>
-      <AccountSection
+      <Profile
+        tab={profileTab(params.tab)}
+        section={settingsSection(params.section)}
         username={profile.username}
         memberSince={profile.memberSince}
+        image={account.image}
+        email={account.email}
         reviewLimit={account.reviewLimit}
         timezone={account.timezone}
+        punctuationRequired={punctuationRequired(account.punctuationRequired)}
+        lightTheme={accountLightTheme(account.lightTheme)}
+        darkTheme={accountDarkTheme(account.darkTheme)}
+        viewMode={accountViewMode(account.viewMode)}
       />
     </div>
   );

@@ -34,7 +34,7 @@ The home page shows practiced verses, completed review sessions, the seven-day s
 
 ## Out of scope
 
-A level-up animation, an award history, a per-verse point total, leaderboards, and spending points are out of scope. Community is out of scope. The account page still does not show experience. [Profile](profile.md) R7 stays in force for experience.
+A level-up animation, an award history, a per-verse point total, leaderboards, and spending points are out of scope. Community is out of scope. The profile header shows a static level bar. That bar does not read `User.experience`. The bar in R5 still belongs on the home page.
 
 ## Decided
 

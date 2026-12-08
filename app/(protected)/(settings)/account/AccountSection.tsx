@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateReviewSettings } from '@/actions/reviewSettings';
-import { FormError, FormSuccess } from '@/app/ui/formMessage';
-import { Button } from '@/component-library/button';
+import { Input } from '@/component-library/input';
 import { Label } from '@/component-library/label';
 import {
   Select,
@@ -13,36 +12,56 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/component-library/select';
-import type { PublicProfile } from '@/lib/profile';
+import { toast } from '@/component-library/toast/use-toast';
 import { isTimeZone, timeZoneLabel, timeZoneOptions } from '@/lib/reviewSettings';
 
-const AccountSection = ({
-  username,
-  memberSince,
-  reviewLimit,
-  timezone,
-}: PublicProfile & { reviewLimit: number; timezone: string | null }) => {
+const fieldClass = 'w-full md:max-w-sm';
+
+const AccountSection = ({ email, timezone }: { email: string; timezone: string | null }) => {
   const router = useRouter();
-  const [zone, setZone] = useState(timezone ?? '');
+  const stored = timezone ?? '';
+  const [zone, setZone] = useState(stored);
+  const [seen, setSeen] = useState(stored);
   const zones = timeZoneOptions(timezone);
-  const [error, setError] = useState<string | undefined>();
-  const [success, setSuccess] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+
+  if (stored !== seen) {
+    setSeen(stored);
+    setZone(stored);
+  }
+
+  const chooseZone = (value: string) => {
+    if (!isTimeZone(value) || value === zone || saving) {
+      return;
+    }
+
+    const previous = zone;
+    setZone(value);
+    setSaving(true);
+
+    void updateReviewSettings({ timezone: value }).then((result) => {
+      setSaving(false);
+      if ('error' in result) {
+        setZone(previous);
+        toast({ variant: 'error', description: result.error });
+        return;
+      }
+
+      router.refresh();
+    });
+  };
 
   return (
     <div id="profile-settings" className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Account</h2>
       <div>
-        <Label>Username</Label>
-        <p className="whitespace-pre-wrap">{username}</p>
-      </div>
-      <div>
-        <Label>Member since</Label>
-        <p>{memberSince}</p>
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" value={email} readOnly className={fieldClass} />
       </div>
       <div>
         <Label htmlFor="timezone">Timezone</Label>
-        <Select value={zone === '' ? undefined : zone} disabled={saving} onValueChange={setZone}>
-          <SelectTrigger id="timezone" className="w-80">
+        <Select value={zone === '' ? undefined : zone} disabled={saving} onValueChange={chooseZone}>
+          <SelectTrigger id="timezone" className={fieldClass}>
             <SelectValue placeholder="Select a timezone" />
           </SelectTrigger>
           <SelectContent>
@@ -54,38 +73,6 @@ const AccountSection = ({
           </SelectContent>
         </Select>
       </div>
-      <FormError message={error} />
-      <FormSuccess message={success} />
-      <Button
-        className="self-start"
-        disabled={saving}
-        onClick={() => {
-          if (!isTimeZone(zone)) {
-            setError('Unknown timezone.');
-            setSuccess(undefined);
-            return;
-          }
-
-          setSaving(true);
-          void updateReviewSettings({
-            reviewLimit,
-            timezone: zone,
-          }).then((result) => {
-            setSaving(false);
-            if ('error' in result) {
-              setError(result.error);
-              setSuccess(undefined);
-              return;
-            }
-
-            setError(undefined);
-            setSuccess('Timezone saved.');
-            router.refresh();
-          });
-        }}
-      >
-        Save
-      </Button>
     </div>
   );
 };
