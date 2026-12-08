@@ -32,6 +32,8 @@ The home count of completed review sessions counts rows with `endedAt` set. The 
 
 `publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL, and otherwise the first letter of the username. A level bar on that header is a placeholder and does not read `experience`.
 
+Opening `/account` without a tab restores the last tab. Stats returns to `/account?tab=stats`. Settings returns to `/account?tab=settings&section=` plus the last pane, Account, Review, Appearance, or Notifications. Choosing a tab writes the `account-tab` cookie. Choosing a pane also writes the `settings-section` cookie.
+
 The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit saves when the field blurs. A failed settings save shows an error toast. A successful save shows none. Practice counts stay on the home page.
 
 ### Sign-in

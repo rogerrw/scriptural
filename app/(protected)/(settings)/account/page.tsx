@@ -1,31 +1,31 @@
+import { cookies } from 'next/headers';
+
 import { auth } from '@/auth';
 import { publicProfile } from '@/lib/profile';
 import { punctuationRequired } from '@/lib/reviewSettings';
+import {
+  ACCOUNT_TAB_COOKIE,
+  parseAccountTab,
+  parseSettingsSection,
+  SETTINGS_SECTION_COOKIE,
+} from '@/lib/settingsSection';
 import { accountDarkTheme, accountLightTheme, accountViewMode } from '@/lib/theme';
 import prisma from '@/prisma';
-import Profile, { type ProfileTab } from './Profile';
-import { type SettingsSection } from './SettingsPanel';
+import Profile from './Profile';
 
 type SearchParams = { [key: string]: string | string[] | undefined };
 
-function profileTab(value: string | string[] | undefined): ProfileTab {
-  const tab = Array.isArray(value) ? value[0] : value;
-  if (tab === 'stats') {
-    return 'stats';
-  }
-  return 'settings';
-}
-
-function settingsSection(value: string | string[] | undefined): SettingsSection {
-  const section = Array.isArray(value) ? value[0] : value;
-  if (section === 'review' || section === 'appearance' || section === 'notifications') {
-    return section;
-  }
-  return 'account';
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
   const params = await searchParams;
+  const requestedTab = parseAccountTab(first(params.tab));
+  const requestedSection = parseSettingsSection(first(params.section));
+  const cookieStore = await cookies();
+  const rememberedTab = parseAccountTab(cookieStore.get(ACCOUNT_TAB_COOKIE)?.value);
+  const rememberedSection = parseSettingsSection(cookieStore.get(SETTINGS_SECTION_COOKIE)?.value);
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {
@@ -56,8 +56,10 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
   return (
     <div className="fadein flex w-full flex-col gap-4">
       <Profile
-        tab={profileTab(params.tab)}
-        section={settingsSection(params.section)}
+        tab={requestedTab ?? rememberedTab ?? 'settings'}
+        tabSpecified={requestedTab !== null}
+        section={requestedSection ?? rememberedSection ?? 'account'}
+        sectionSpecified={requestedSection !== null}
         username={profile.username}
         memberSince={profile.memberSince}
         image={account.image}

@@ -3,12 +3,18 @@
 import { useRouter } from 'next/navigation';
 
 import { cn } from '@/lib/utils';
+import {
+  rememberAccountTab,
+  rememberSettingsSection,
+  settingsSectionHref,
+  type SettingsSection,
+} from '@/lib/settingsSection';
 import type { DarkThemeId, LightThemeId, ViewMode } from '@/lib/theme';
 import AccountSection from './AccountSection';
 import AppearanceSection from '../preferences/AppearanceSection';
 import ReviewSection from '../preferences/ReviewSection';
 
-export type SettingsSection = 'account' | 'review' | 'appearance' | 'notifications';
+export type { SettingsSection };
 
 const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: 'account', label: 'Account' },
@@ -42,9 +48,9 @@ const SettingsPanel = ({
     if (value === section) {
       return;
     }
-    router.replace(
-      value === 'account' ? '/account?tab=settings' : `/account?tab=settings&section=${value}`,
-    );
+    rememberAccountTab('settings');
+    rememberSettingsSection(value);
+    router.replace(settingsSectionHref(value));
   };
 
   return (

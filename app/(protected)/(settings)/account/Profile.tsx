@@ -1,11 +1,18 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart3Icon, SlidersHorizontalIcon } from 'lucide-react';
 
 import ProfileMark from '@/component-library/profile-mark';
 import { Progress } from '@/component-library/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/component-library/tabs';
+import {
+  accountTabHref,
+  rememberAccountTab,
+  rememberSettingsSection,
+  settingsSectionHref,
+} from '@/lib/settingsSection';
 import type { DarkThemeId, LightThemeId, ViewMode } from '@/lib/theme';
 import SettingsPanel, { type SettingsSection } from './SettingsPanel';
 
@@ -13,11 +20,13 @@ const PLACEHOLDER_LEVEL = 1;
 const PLACEHOLDER_EXPERIENCE = 0;
 const PLACEHOLDER_NEXT_LEVEL = 100;
 
-export type ProfileTab = 'settings' | 'stats';
+export type ProfileTab = 'settings' | 'stats' | 'friends';
 
 const Profile = ({
   tab,
+  tabSpecified,
   section,
+  sectionSpecified,
   username,
   memberSince,
   image,
@@ -30,7 +39,9 @@ const Profile = ({
   viewMode,
 }: {
   tab: ProfileTab;
+  tabSpecified: boolean;
   section: SettingsSection;
+  sectionSpecified: boolean;
   username: string;
   memberSince: string;
   image: string | null;
@@ -44,17 +55,31 @@ const Profile = ({
 }) => {
   const router = useRouter();
 
+  useEffect(() => {
+    rememberAccountTab(tab);
+    if (tab === 'settings') {
+      rememberSettingsSection(section);
+    }
+    const addressIsExplicit = tabSpecified && (tab !== 'settings' || sectionSpecified);
+    if (addressIsExplicit) {
+      return;
+    }
+    const href = accountTabHref(tab, section);
+    if (`${window.location.pathname}${window.location.search}` !== href) {
+      router.replace(href);
+    }
+  }, [router, section, sectionSpecified, tab, tabSpecified]);
+
   const chooseTab = (value: string) => {
-    if (value !== 'settings' && value !== 'stats') {
+    if (value !== 'settings' && value !== 'stats' && value !== 'friends') {
       return;
     }
-    if (value === 'stats') {
-      router.replace('/account?tab=stats');
+    rememberAccountTab(value);
+    if (value === 'settings') {
+      router.replace(settingsSectionHref(section));
       return;
     }
-    router.replace(
-      section === 'account' ? '/account?tab=settings' : `/account?tab=settings&section=${section}`,
-    );
+    router.replace(`/account?tab=${value}`);
   };
 
   return (
