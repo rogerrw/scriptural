@@ -75,7 +75,8 @@ const ReviewSection = ({
           type="number"
           min={REVIEW_LIMIT_MIN}
           max={REVIEW_LIMIT_MAX}
-          className="w-full md:max-w-sm"
+          className="w-full md:w-20"
+          aria-describedby="reviewLimit-help"
           value={limit}
           disabled={saving}
           onChange={(event) => setLimit(event.target.value)}
@@ -86,6 +87,9 @@ const ReviewSection = ({
             }
           }}
         />
+        <p id="reviewLimit-help" className="mt-2 text-sm text-muted-foreground">
+          The maximum is {REVIEW_LIMIT_MAX}.
+        </p>
       </div>
       <div>
         <Label id="punctuation-label">Punctuation</Label>

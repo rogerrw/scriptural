@@ -3,7 +3,7 @@ import { timeZones } from '../constants/timeZones.ts';
 const FALLBACK_TIME_ZONE = 'UTC';
 
 export const REVIEW_LIMIT_MIN = 1;
-export const REVIEW_LIMIT_MAX = 50;
+export const REVIEW_LIMIT_MAX = 25;
 
 export function isTimeZone(name: string): boolean {
   try {

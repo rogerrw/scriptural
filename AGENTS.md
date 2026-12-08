@@ -34,7 +34,7 @@ The home count of completed review sessions counts rows with `endedAt` set. The 
 
 Opening `/account` without a tab restores the last tab. Stats returns to `/account?tab=stats`. Friends returns to `/account?tab=friends`. Settings returns to `/account?tab=settings&section=` plus the last pane, Account, Review, Appearance, or Notifications. Choosing a tab writes the `account-tab` cookie. Choosing a pane also writes the `settings-section` cookie.
 
-The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit saves when the field blurs. A failed settings save shows an error toast. A successful save shows none. Practice counts stay on the home page.
+The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts stay on the home page.
 
 ### Sign-in
 
