@@ -41,17 +41,20 @@ interface IVerseResult {
 
 const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | undefined>();
   const [isPending, startTransition] = useTransition();
 
   const [fetchedVerse, setFetchedVerse] = useState<IVerseResult | undefined>();
+  const [lookupError, setLookupError] = useState<{ key: string; message: string } | undefined>();
+  const [submitError, setSubmitError] = useState<{ key: string; message: string } | undefined>();
   const [book, setBook] = useState<string | undefined>();
   const [chapterNumber, setChapterNumber] = useState<number | undefined>();
   const [verseNumber, setVerseNumber] = useState<number | undefined>();
   const [translation, setTranslation] = useState<string>('ESV');
+  const lookupReady = Boolean(book && chapterNumber && verseNumber);
+  const lookupKey = lookupReady ? `${book}_${chapterNumber}_${verseNumber}_${translation}` : '';
 
   const handleSubmit = () => {
-    setError(undefined);
+    setSubmitError(undefined);
     startTransition(async () => {
       const data = await addVerseToSet({
         book: book || '',
@@ -61,7 +64,7 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
         verseSetId,
       });
       if (data?.error) {
-        setError(data.error);
+        setSubmitError({ key: lookupKey, message: data.error });
         return;
       }
       if (data?.success) {
@@ -76,32 +79,32 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
     setVerseNumber(undefined);
     setTranslation('ESV');
     setFetchedVerse(undefined);
-    setError(undefined);
+    setLookupError(undefined);
+    setSubmitError(undefined);
   };
 
   useEffect(() => {
     if (!book || !chapterNumber || !verseNumber) {
-      setFetchedVerse(undefined);
-      setError(undefined);
       return;
     }
 
     let ignore = false;
-    setError(undefined);
+    const key = `${book}_${chapterNumber}_${verseNumber}_${translation}`;
     fetchVerse(book, chapterNumber, verseNumber, translation)
       .then((data) => {
         if (ignore) return;
         if (!data) {
           setFetchedVerse(undefined);
-          setError('This verse does not exist in the Bible.');
+          setLookupError({ key, message: 'This verse does not exist in the Bible.' });
           return;
         }
         setFetchedVerse(data);
+        setLookupError(undefined);
       })
       .catch(() => {
         if (ignore) return;
         setFetchedVerse(undefined);
-        setError('This verse could not be found.');
+        setLookupError({ key, message: 'This verse could not be found.' });
       });
 
     return () => {
@@ -110,7 +113,12 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
   }, [book, chapterNumber, verseNumber, translation]);
 
   const shownVerse =
-    fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}` ? fetchedVerse : undefined;
+    lookupReady && fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}`
+      ? fetchedVerse
+      : undefined;
+  const shownError =
+    (submitError?.key === lookupKey ? submitError.message : undefined) ??
+    (lookupError?.key === lookupKey ? lookupError.message : undefined);
 
   const toggleDialog = (open: boolean) => {
     if (!open) {
@@ -198,7 +206,7 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
             />
           </div>
         )}
-        <FormError message={error} />
+        <FormError message={shownError} />
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => toggleDialog(false)}>
             Cancel

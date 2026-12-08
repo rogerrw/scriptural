@@ -30,30 +30,31 @@ const SearchPage = () => {
   const [verseNumber, setVerseNumber] = useState<number | undefined>();
   const [translation, setTranslation] = useState<string>('ESV');
   const [fetchedVerse, setFetchedVerse] = useState<IVerseResult | undefined>();
-  const [lookupError, setLookupError] = useState<string | undefined>();
+  const [lookupError, setLookupError] = useState<{ key: string; message: string } | undefined>();
+  const lookupReady = Boolean(book && chapterNumber && verseNumber);
+  const lookupKey = lookupReady ? `${book}_${chapterNumber}_${verseNumber}_${translation}` : '';
   useEffect(() => {
     if (!book || !chapterNumber || !verseNumber) {
-      setFetchedVerse(undefined);
-      setLookupError(undefined);
       return;
     }
 
     let ignore = false;
-    setLookupError(undefined);
+    const key = `${book}_${chapterNumber}_${verseNumber}_${translation}`;
     fetchVerse(book, chapterNumber, verseNumber, translation)
       .then((data) => {
         if (ignore) return;
         if (!data) {
           setFetchedVerse(undefined);
-          setLookupError('This verse does not exist in the Bible.');
+          setLookupError({ key, message: 'This verse does not exist in the Bible.' });
           return;
         }
         setFetchedVerse(data);
+        setLookupError(undefined);
       })
       .catch(() => {
         if (ignore) return;
         setFetchedVerse(undefined);
-        setLookupError('This verse could not be found.');
+        setLookupError({ key, message: 'This verse could not be found.' });
       });
 
     return () => {
@@ -62,7 +63,10 @@ const SearchPage = () => {
   }, [book, chapterNumber, verseNumber, translation]);
 
   const shownVerse =
-    fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}` ? fetchedVerse : undefined;
+    lookupReady && fetchedVerse?.id === `${book}_${chapterNumber}_${verseNumber}`
+      ? fetchedVerse
+      : undefined;
+  const shownError = lookupError?.key === lookupKey ? lookupError.message : undefined;
   return (
     <div className="fadein flex flex-col gap-4">
       <Card className="flex flex-row flex-wrap justify-center gap-4 border-none px-4 py-4 md:px-8">
@@ -128,7 +132,7 @@ const SearchPage = () => {
           />
         </div>
       )}
-      {!shownVerse && <FormError message={lookupError} />}
+      {!shownVerse && <FormError message={shownError} />}
     </div>
   );
 };
