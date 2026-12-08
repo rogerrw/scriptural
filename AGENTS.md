@@ -8,6 +8,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Branches
+
+Name a branch `<type>-<title>`, with the title in lowercase words joined by hyphens. Use a hyphen after the type, not a slash.
+
+- `feat-<title>` adds or changes behavior, such as `feat-bible-verses-postgres`.
+- `fix-<title>` corrects a bug.
+- `chore-<title>` covers documentation and tests. It holds non-functional changes only.
+
 ## Decisions
 
 Shipped constraints live here. Open specs stay in `docs/prd/`.
