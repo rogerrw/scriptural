@@ -43,7 +43,7 @@ const AccountStats = async () => {
   );
 
   return (
-    <div>
+    <div className="flex w-full flex-col md:mx-auto md:max-w-2xl">
       <p>Practiced verses: {practicedVerses}</p>
       <p>Completed review sessions: {completedReviewSessions}</p>
       <Card className="mt-8 border-none bg-card text-card-foreground">
