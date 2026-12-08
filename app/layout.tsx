@@ -3,6 +3,7 @@ import type { Viewport } from 'next';
 import { SessionProvider } from 'next-auth/react';
 import Header from '@/app/header';
 import { MobileTabBar } from '@/app/header/MobileTabBar';
+import { ScrollArea } from '@/component-library/scroll-area';
 import Footer from './footer';
 import { auth } from '@/auth';
 import { accountDarkTheme, accountLightTheme, accountViewMode, themeMarkers } from '@/lib/theme';
@@ -28,12 +29,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             className="mx-auto flex h-full max-w-screen-xl flex-col gap-8 overflow-hidden bg-background"
           >
             <Header />
-            <div
+            <ScrollArea
               id="app-body-container"
-              className="mx-0 flex min-h-0 flex-1 flex-col overflow-hidden px-0 md:px-8"
+              type="auto"
+              className="min-h-0 flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block [&_[data-radix-scroll-area-viewport]>div]:!h-full [&_[data-radix-scroll-area-viewport]>div]:!min-h-full [&_[data-radix-scroll-area-viewport]>div]:!w-full [&_[data-radix-scroll-area-viewport]>div]:!min-w-0"
             >
-              {children}
-            </div>
+              <div className="h-full min-h-full px-4 md:px-8">{children}</div>
+            </ScrollArea>
             <Footer />
             {session ? <MobileTabBar /> : null}
           </div>

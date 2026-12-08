@@ -182,7 +182,7 @@ const ReviewSession = ({
     return (
       <div
         id="attempt-summary"
-        className="fadein mx-auto flex min-h-full w-full max-w-3xl flex-col items-center gap-8 py-8"
+        className="fadein mx-auto flex w-full max-w-3xl flex-col items-center gap-8 pb-8"
       >
         <FormError message={error} />
         <Card className="w-full rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300">
@@ -208,7 +208,7 @@ const ReviewSession = ({
             </div>
           </CardContent>
         </Card>
-        <div className="mt-auto flex items-center gap-4">
+        <div className="flex items-center gap-4">
           <Button
             type="button"
             variant="ghost"
