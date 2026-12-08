@@ -8,6 +8,7 @@ import { ScrollArea } from '@/component-library/scroll-area';
 import VerseCard from '@/component-library/verse-card';
 import AddVerseDialog from './AddVerseDialog';
 import DeleteVerseFromSetButton from './DeleteVerseFromSetButton';
+import DeleteVerseSetMenu from './DeleteVerseSetMenu';
 
 type VerseSetWithVerses = Prisma.VerseSetGetPayload<{
   include: { verses: { include: { userVerse: true } } };
@@ -30,6 +31,7 @@ const VerseSetContent = ({ verseSetId, verseSet }: VerseSetContentProps) => {
           </Link>
         </Button>
         <AddVerseDialog verseSetId={verseSetId} />
+        <DeleteVerseSetMenu verseSetId={verseSetId} />
       </div>
       <ScrollArea className="min-h-0 flex-1" type="always">
         <div className="flex flex-col gap-4 pr-4">
