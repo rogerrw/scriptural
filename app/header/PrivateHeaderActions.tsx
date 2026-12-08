@@ -9,7 +9,6 @@ import {
   LogOutIcon,
   MenuIcon,
   SearchIcon,
-  SettingsIcon,
   XIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -78,20 +77,16 @@ export function MobileHeaderMenu({ signedIn }: { signedIn: boolean }) {
             </DialogPrimitive.Close>
           </div>
           <DialogDescription className="sr-only">Site links and account actions</DialogDescription>
-          {siteLinks.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className={menuLinkClass} onClick={close}>
-              <Icon className="h-4 w-4" />
-              {label}
-            </Link>
-          ))}
-          {signedIn ? (
-            <>
-              <Separator className="my-2 bg-border" />
-              <Link href="/account" className={menuLinkClass} onClick={close}>
-                <SettingsIcon className="h-4 w-4" />
-                Account settings
+          {signedIn ? <ViewModeToggle labeled className={menuLinkClass} /> : null}
+          <div className="mt-auto flex flex-col gap-1">
+            <Separator className="my-2 bg-border" />
+            {siteLinks.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} className={menuLinkClass} onClick={close}>
+                <Icon className="h-4 w-4" />
+                {label}
               </Link>
-              <ViewModeToggle labeled className={menuLinkClass} />
+            ))}
+            {signedIn ? (
               <button
                 type="button"
                 className={logoutControlClass}
@@ -103,8 +98,8 @@ export function MobileHeaderMenu({ signedIn }: { signedIn: boolean }) {
                 <LogOutIcon className="h-4 w-4" />
                 Logout
               </button>
-            </>
-          ) : null}
+            ) : null}
+          </div>
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
@@ -171,8 +166,7 @@ export function DesktopHeaderActions({ name, image }: { name: string; image: str
         <DropdownMenuContent>
           <DropdownMenuItem>
             <Link href="/account" className="flex w-full cursor-pointer items-center gap-2">
-              <SettingsIcon />
-              Account settings
+              Account
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />

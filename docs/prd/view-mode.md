@@ -6,7 +6,7 @@ This document is a reference for the light and dark control in **Appearance**. O
 
 `User.viewMode` is `light` or `dark`, default `dark`. `accountViewMode` maps a null or unknown value to `dark`. `themeMarkers` turns that value into the `dark` class on `html` and `data-mode` on `body`.
 
-`ViewModeToggle` in `app/ViewModeToggle.tsx` is shown for a signed-in person. From `md` up the footer shows it as one icon button. Below `md` the header menu shows the same control as a labeled row, and the footer is hidden. The icon is the mode it will switch to. A press writes `viewMode` through `updateAppearance`, updates the session, and refreshes. A failed write restores the previous mode on the shell and on the button.
+`ViewModeToggle` in `app/ViewModeToggle.tsx` is shown for a signed-in person. From `md` up the footer shows it as one icon button. Below `md` the header menu shows the same control as a labeled row under the menu title, and the footer is hidden. The icon is the mode it will switch to. A press writes `viewMode` through `updateAppearance`, updates the session, and refreshes. A failed write restores the previous mode on the shell and on the button.
 
 `AppearanceSection` edits `lightTheme` and `darkTheme` with two selects. Above those selects, a toggle group writes `viewMode`. The left side reads Light and the right side reads Dark. The pressed side is the resolved mode. Choosing the pressed side writes nothing. Choosing the other side uses the same save as the footer button.
 
