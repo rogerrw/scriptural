@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '@radix-ui/react-scroll-area';
 
 type StaticContentProps = {
   title: string;
@@ -14,9 +15,9 @@ const StaticContent = ({ title, children, className }: StaticContentProps) => {
         className,
       )}
     >
-      <h1 className="text-3xl font-semibold leading-tight">{title}</h1>
+      <h1 className="text-2xl font-semibold leading-tight sm:text-3xl">{title}</h1>
       {children ? (
-        <div
+        <ScrollArea
           className={cn(
             'mt-8 flex flex-col gap-10',
             '[&_a]:underline [&_a]:underline-offset-4',
@@ -26,9 +27,10 @@ const StaticContent = ({ title, children, className }: StaticContentProps) => {
             '[&_section]:flex [&_section]:flex-col [&_section]:gap-3',
             '[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-2 [&_ul]:pl-6',
           )}
+          type="always"
         >
           {children}
-        </div>
+        </ScrollArea>
       ) : null}
     </article>
   );
