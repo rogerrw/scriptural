@@ -1,0 +1,134 @@
+name: Preview
+
+# Each pull request gets its own Neon branch, preview/pr-<number>, copied from
+# production. Every push resets that branch to production, applies the pull
+# request's migrations, and deploys a Vercel preview that uses it. Only pull
+# requests get previews: Vercel's own git deploys are off (vercel.json).
+#
+# Pull requests from forks are skipped, since they get no secrets. Do not switch
+# this to pull_request_target: that would run fork code with secrets.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+  VERCEL_CLI: vercel@68.9.0
+  NEON_BRANCH: preview/pr-${{ github.event.number }}
+
+jobs:
+  deploy:
+    name: Migrate branch and deploy preview
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: Preview
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Require secrets
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          for name in NEON_API_KEY NEON_PROJECT_ID VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name}" ]; then echo "::error::Missing $name"; exit 1; fi
+          done
+
+      # Creates the branch from production, or returns it if it already exists.
+      - name: Create Neon branch
+        id: create
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: ${{ env.NEON_BRANCH }}
+          parent_branch: ${{ vars.NEON_PRODUCTION_BRANCH || 'main' }}
+          database: ${{ vars.NEON_DATABASE || 'neondb' }}
+          role: ${{ vars.NEON_ROLE || 'neondb_owner' }}
+
+      # A reused branch is reset to production, so each push starts from a
+      # fresh copy and an edited migration can't leave it stuck.
+      - name: Reset Neon branch to production
+        id: reset
+        if: steps.create.outputs.created != 'true'
+        uses: neondatabase/reset-branch-action@v1
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ env.NEON_BRANCH }}
+          parent: true
+          cs_database: ${{ vars.NEON_DATABASE || 'neondb' }}
+          cs_role_name: ${{ vars.NEON_ROLE || 'neondb_owner' }}
+
+      - name: Pick connection strings
+        id: db
+        env:
+          DIRECT: ${{ steps.reset.outputs.db_url || steps.create.outputs.db_url }}
+          POOLED: ${{ steps.reset.outputs.db_url_with_pooler || steps.create.outputs.db_url_pooled }}
+        run: |
+          if [ -z "$DIRECT" ] || [ -z "$POOLED" ]; then
+            echo "::error::Neon returned no connection string for $NEON_BRANCH"; exit 1
+          fi
+          echo "::add-mask::$DIRECT"
+          echo "::add-mask::$POOLED"
+          echo "direct=$DIRECT" >> "$GITHUB_OUTPUT"
+          echo "pooled=$POOLED" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Migrate Neon branch
+        env:
+          POSTGRES_URL: ${{ steps.db.outputs.direct }}
+        run: pnpm exec prisma migrate deploy
+
+      # Every database variable the Neon integration sets is overridden for this
+      # deployment only, so nothing in the preview can reach production.
+      - name: Deploy Vercel preview
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DIRECT: ${{ steps.db.outputs.direct }}
+          POOLED: ${{ steps.db.outputs.pooled }}
+        run: |
+          db_env=()
+          for flag in --env --build-env; do
+            for name in POSTGRES_URL POSTGRES_PRISMA_URL DATABASE_URL; do
+              db_env+=("$flag" "$name=$POOLED")
+            done
+            for name in POSTGRES_URL_NON_POOLING DATABASE_URL_UNPOOLED; do
+              db_env+=("$flag" "$name=$DIRECT")
+            done
+          done
+          url=$(npx --yes "$VERCEL_CLI" deploy --yes --token="$VERCEL_TOKEN" \
+            --meta githubPr="${{ github.event.number }}" "${db_env[@]}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          body="Preview: $URL
+          Database: Neon branch \`$NEON_BRANCH\`, copied from production at ${{ github.event.pull_request.head.sha }} with this pull request's migrations."
+          gh pr comment "${{ github.event.number }}" --repo "$GITHUB_REPOSITORY" \
+            --edit-last --create-if-none --body "$body"

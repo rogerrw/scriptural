@@ -20,6 +20,20 @@ Name a branch `<type>-<title>`, with the title in lowercase words joined by hyph
 
 Shipped constraints live here. Open specs stay in `docs/prd/`.
 
+### Deploys and migrations
+
+GitHub Actions makes every deploy. `vercel.json` turns off Vercel's git deploys. The Vercel build never migrates.
+
+A pull request from this repository gets a preview through `.github/workflows/preview.yml`. The first push creates Neon branch `preview/pr-<number>` from the production branch. Each later push resets that branch to production. The workflow then runs `prisma migrate deploy` on the branch and deploys a Vercel preview. That deployment's database variables point at the branch. A fork pull request gets no preview. Closing the pull request deletes the branch through `preview-cleanup.yml`.
+
+Production goes through `.github/workflows/production.yml` after CI passes on a push to `main`. The job waits for approval on the GitHub `Production` environment. It migrates production Neon, then builds and deploys Vercel production from the commit CI tested. A failed migration deploys nothing. A run can be retried from the Actions tab.
+
+The `Production` environment holds secret `DATABASE_URL_UNPOOLED`, Neon's direct production connection. The `Preview` environment holds secret `NEON_API_KEY` and variable `NEON_PROJECT_ID`. Optional variables `NEON_PRODUCTION_BRANCH`, `NEON_DATABASE`, and `NEON_ROLE` default to `main`, `neondb`, and `neondb_owner`. The repository holds secret `VERCEL_TOKEN` and variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+
+Production migrates before it deploys, so new code never meets an older schema. The old deploy still serves while a migration runs. Prefer adding columns and tables first and dropping them in a later release.
+
+The Bible seed, `npm run seed`, is not part of a deploy. It reads `HOLYBOOKS_PATHNAME`, which exists only on a local machine. Run it by hand against `POSTGRES_URL_NON_POOLING`.
+
 ### Review sessions
 
 `generateReviewSession` in `lib/dueVerses.ts` plans exactly `User.reviewLimit` attempts before typing. Unseen verses come first. An unseen verse has `lastReviewedAt` set to null. The remaining verses sort by ascending `highestScore`, then by ascending `nextReviewAt`. A null `nextReviewAt` sorts before any timestamp. Due verses fill the plan before verses that are not due.
