@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { logout } from '@/actions/auth';
 import { siteLinks } from '@/app/siteLinks';
 import { ViewModeToggle } from '@/app/ViewModeToggle';
+import { Logo } from './Logo';
 
 import { Button } from '@/component-library/button';
 import ProfileMark from '@/component-library/profile-mark';
@@ -68,7 +69,10 @@ export function MobileHeaderMenu({ signedIn }: { signedIn: boolean }) {
         <DialogOverlay />
         <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[80vw] flex-col gap-1 overflow-y-auto border-r bg-background p-4 shadow-lg duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left">
           <div className="mb-2 flex items-center justify-between">
-            <DialogTitle className="text-base font-semibold">Menu</DialogTitle>
+            <DialogTitle className="text-foreground">
+              <Logo className="h-6 w-auto" />
+              <span className="sr-only">Menu</span>
+            </DialogTitle>
             <DialogPrimitive.Close
               className="rounded-sm p-2 opacity-70 hover:opacity-100"
               aria-label="Close menu"
