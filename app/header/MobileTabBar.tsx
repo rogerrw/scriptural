@@ -40,7 +40,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Primary"
-      className="-mt-8 grid shrink-0 grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="grid shrink-0 grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {tabs.map((tab) => {
         const active = tab.isActive(pathname);
