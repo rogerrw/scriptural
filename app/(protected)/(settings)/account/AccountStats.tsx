@@ -43,10 +43,10 @@ const AccountStats = async () => {
   );
 
   return (
-    <div className="flex w-full flex-col md:mx-auto md:max-w-2xl">
+    <div className="flex w-full min-w-0 flex-col md:mx-auto md:max-w-2xl">
       <p>Practiced verses: {practicedVerses}</p>
       <p>Completed review sessions: {completedReviewSessions}</p>
-      <Card className="mt-8 border-none bg-card text-card-foreground">
+      <Card className="mt-8 min-w-0 border-none bg-card text-card-foreground">
         <CardHeader>
           <CardTitle className="text-lg">Streak</CardTitle>
         </CardHeader>
@@ -54,7 +54,7 @@ const AccountStats = async () => {
           <ReviewStreak days={streak.days} />
         </CardContent>
       </Card>
-      <Card className="mt-8 border-none bg-card text-card-foreground">
+      <Card className="mt-8 min-w-0 overflow-hidden border-none bg-card text-card-foreground">
         <CardHeader>
           <CardTitle className="text-lg">Verses Reviewed</CardTitle>
         </CardHeader>

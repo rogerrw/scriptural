@@ -58,7 +58,7 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
   const section = requestedSection ?? rememberedSection ?? 'account';
 
   return (
-    <div className="fadein flex w-full flex-col gap-4">
+    <div className="fadein flex w-full min-w-0 flex-col gap-4">
       <Profile
         tab={tab}
         tabSpecified={requestedTab !== null}

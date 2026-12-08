@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               className="min-h-0 flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block [&_[data-radix-scroll-area-viewport]>div]:!min-h-full [&_[data-radix-scroll-area-viewport]>div]:!w-full [&_[data-radix-scroll-area-viewport]>div]:!min-w-0"
             >
               <div className="grid min-h-full pb-8 [grid-template-rows:minmax(auto,1fr)]">
-                <div className="min-h-full px-4 md:px-8">{children}</div>
+                <div className="min-h-full min-w-0 px-4 md:px-8">{children}</div>
               </div>
             </ScrollArea>
             <Footer />

@@ -80,7 +80,7 @@ const Profile = ({
   };
 
   return (
-    <div className="flex w-full flex-col gap-8">
+    <div className="flex w-full min-w-0 flex-col gap-8">
       <div className="flex w-full items-center gap-4 md:mx-auto md:max-w-2xl md:gap-8">
         <div className="flex shrink-0 flex-col items-center">
           <ProfileMark
@@ -108,7 +108,7 @@ const Profile = ({
           </div>
         </div>
       </div>
-      <Tabs value={tab} onValueChange={chooseTab}>
+      <Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
         <TabsList className="grid h-16 w-full grid-cols-3 md:mx-auto md:h-11 md:max-w-2xl">
           <TabsTrigger value="stats" className={tabTriggerClass}>
             <BarChart3Icon className="size-4" />
