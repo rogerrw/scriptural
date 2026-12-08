@@ -1,9 +1,15 @@
 import '@/app/ui/global.css';
+import type { Viewport } from 'next';
 import { SessionProvider } from 'next-auth/react';
 import Header from '@/app/header';
+import { MobileTabBar } from '@/app/header/MobileTabBar';
 import Footer from './footer';
 import { auth } from '@/auth';
 import { accountDarkTheme, accountLightTheme, accountViewMode, themeMarkers } from '@/lib/theme';
+
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -29,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {children}
             </div>
             <Footer />
+            {session ? <MobileTabBar /> : null}
           </div>
         </SessionProvider>
       </body>

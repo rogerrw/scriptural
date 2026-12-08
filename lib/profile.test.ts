@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { publicProfile } from './profile.ts';
+import { profileImageUrl, publicProfile } from './profile.ts';
+
+test('a missing image has no url', () => {
+  assert.equal(profileImageUrl(null), null);
+  assert.equal(profileImageUrl(undefined), null);
+  assert.equal(profileImageUrl(''), null);
+  assert.equal(profileImageUrl('   '), null);
+});
+
+test('an http or https image url is kept', () => {
+  assert.equal(profileImageUrl('https://cdn.example.com/a.png'), 'https://cdn.example.com/a.png');
+  assert.equal(profileImageUrl(' http://cdn.example.com/a.png '), 'http://cdn.example.com/a.png');
+});
+
+test('a non-http image value is rejected', () => {
+  assert.equal(profileImageUrl('not a url'), null);
+  assert.equal(profileImageUrl('/a.png'), null);
+  assert.equal(profileImageUrl('javascript:alert(1)'), null);
+  assert.equal(profileImageUrl('data:image/png;base64,abc'), null);
+});
 
 test('a stored username keeps its spaces', () => {
   const profile = publicProfile({

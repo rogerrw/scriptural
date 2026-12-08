@@ -34,6 +34,7 @@ export const {
         session.user.viewMode = typeof token.viewMode === 'string' ? token.viewMode : null;
         session.user.lightTheme = typeof token.lightTheme === 'string' ? token.lightTheme : null;
         session.user.darkTheme = typeof token.darkTheme === 'string' ? token.darkTheme : null;
+        session.user.image = typeof token.picture === 'string' ? token.picture : null;
       }
 
       return session;
@@ -58,6 +59,7 @@ export const {
       token.viewMode = stored.viewMode;
       token.lightTheme = stored.lightTheme;
       token.darkTheme = stored.darkTheme;
+      token.picture = stored.image;
       return token;
     },
   },

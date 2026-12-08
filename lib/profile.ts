@@ -5,6 +5,27 @@ export type PublicProfile = {
   memberSince: string;
 };
 
+export function profileImageUrl(image: string | null | undefined): string | null {
+  if (typeof image !== 'string') {
+    return null;
+  }
+
+  const trimmed = image.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return null;
+    }
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 export function publicProfile(account: {
   name: string;
   created_at: Date;

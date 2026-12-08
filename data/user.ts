@@ -3,7 +3,7 @@ export const getUserById = async (id: string) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id },
-      select: { role: true, viewMode: true, lightTheme: true, darkTheme: true },
+      select: { role: true, viewMode: true, lightTheme: true, darkTheme: true, image: true },
     });
 
     return user;

@@ -16,10 +16,13 @@ import {
 import Link from 'next/link';
 
 import { logout } from '@/actions/auth';
+import { siteLinks } from '@/app/siteLinks';
+import { ViewModeToggle } from '@/app/ViewModeToggle';
 
 import { Button } from '@/component-library/button';
 import {
   Dialog,
+  DialogDescription,
   DialogOverlay,
   DialogPortal,
   DialogTitle,
@@ -41,11 +44,11 @@ import {
 } from '@/component-library/tooltip';
 
 const menuLinkClass =
-  'flex items-center gap-3 rounded-md px-3 py-3 text-sm text-foreground hover:bg-accent';
+  'flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-foreground hover:bg-accent';
 const logoutControlClass =
-  'flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-destructive hover:bg-accent';
+  'bg-destructive/10 flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm text-destructive hover:bg-accent';
 
-export function MobileHeaderMenu() {
+export function MobileHeaderMenu({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
 
@@ -54,13 +57,17 @@ export function MobileHeaderMenu() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="size-10 px-0 md:hidden" aria-label="Open menu">
+        <Button
+          variant="ghost"
+          className="z-10 h-11 w-11 shrink-0 px-0 md:hidden"
+          aria-label="Open menu"
+        >
           <MenuIcon className="h-5 w-5" />
         </Button>
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay />
-        <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[80vw] flex-col gap-1 border-r bg-background p-4 shadow-lg duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left">
+        <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[80vw] flex-col gap-1 overflow-y-auto border-r bg-background p-4 shadow-lg duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left">
           <div className="mb-2 flex items-center justify-between">
             <DialogTitle className="text-base font-semibold">Menu</DialogTitle>
             <DialogPrimitive.Close
@@ -70,34 +77,34 @@ export function MobileHeaderMenu() {
               <XIcon className="h-4 w-4" />
             </DialogPrimitive.Close>
           </div>
-          <Link href="/review" className={menuLinkClass} onClick={close}>
-            <Calendar1Icon className="h-4 w-4" />
-            Daily Review
-          </Link>
-          <Link href="/search" className={menuLinkClass} onClick={close}>
-            <SearchIcon className="h-4 w-4" />
-            Search for a verse
-          </Link>
-          <Link href="/verse_sets" className={menuLinkClass} onClick={close}>
-            <ListIcon className="h-4 w-4" />
-            Verse sets
-          </Link>
-          <Separator className="my-2 bg-border" />
-          <Link href="/account" className={menuLinkClass} onClick={close}>
-            <SettingsIcon className="h-4 w-4" />
-            Account settings
-          </Link>
-          <button
-            type="button"
-            className={logoutControlClass}
-            onClick={() => {
-              close();
-              startTransition(logout);
-            }}
-          >
-            <LogOutIcon className="h-4 w-4" />
-            Logout
-          </button>
+          <DialogDescription className="sr-only">Site links and account actions</DialogDescription>
+          {siteLinks.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} className={menuLinkClass} onClick={close}>
+              <Icon className="h-4 w-4" />
+              {label}
+            </Link>
+          ))}
+          {signedIn ? (
+            <>
+              <Separator className="my-2 bg-border" />
+              <Link href="/account" className={menuLinkClass} onClick={close}>
+                <SettingsIcon className="h-4 w-4" />
+                Account settings
+              </Link>
+              <ViewModeToggle labeled className={menuLinkClass} />
+              <button
+                type="button"
+                className={logoutControlClass}
+                onClick={() => {
+                  close();
+                  startTransition(logout);
+                }}
+              >
+                <LogOutIcon className="h-4 w-4" />
+                Logout
+              </button>
+            </>
+          ) : null}
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
