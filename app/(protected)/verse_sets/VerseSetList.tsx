@@ -12,7 +12,7 @@ const selectedClass = 'bg-accent text-accent-foreground';
 const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const allSelected = pathname === '/verse_sets';
+  const allSelected = pathname === '/verse_sets' || pathname === '/verse_sets/all';
 
   return (
     <ScrollArea className="min-h-0 w-full flex-1 rounded-b-lg bg-card p-2">
@@ -20,7 +20,7 @@ const VerseSetList = ({ verseSets }: { verseSets: VerseSet[] }) => {
         className={`${itemClass} ${allSelected ? selectedClass : ''}`}
         variant="ghost"
         onClick={() => {
-          router.push('/verse_sets');
+          router.push('/verse_sets/all');
         }}
       >
         All verses

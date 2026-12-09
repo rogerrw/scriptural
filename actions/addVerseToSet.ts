@@ -4,6 +4,7 @@ import prisma from '@/prisma';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { fetchOrCreateUserVerse } from './fetchOrCreateUserVerse';
+import { placeVerseInSet } from '@/lib/userVerseLifecycle';
 const AddVerseSchema = z.object({
   verseSetId: z.string(),
   book: z.string(),
@@ -12,7 +13,9 @@ const AddVerseSchema = z.object({
   translation: z.string().default('ESV'),
 });
 
-export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
+export async function addVerseToSet(
+  params: z.infer<typeof AddVerseSchema>,
+): Promise<{ success: string } | { error: string }> {
   const session = await auth();
   if (!session) {
     return {
@@ -21,6 +24,14 @@ export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
   }
   try {
     const { verseSetId, book, chapter, startingVerse, translation } = AddVerseSchema.parse(params);
+    const userId = session.user?.id;
+    if (!userId) {
+      return { error: 'Unauthorized' };
+    }
+    const prior = await prisma.userVerse.findFirst({
+      where: { userId, book, chapter, startingVerse, translation },
+      select: { deletedAt: true },
+    });
     const userVerse = await fetchOrCreateUserVerse({
       book,
       chapter,
@@ -41,12 +52,14 @@ export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
       return { error: 'Verse set not found' };
     }
 
-    await prisma.verseSetVerse.create({
-      data: {
-        verseSetId,
-        userVerseId: userVerse.id,
-      },
+    const placed = await placeVerseInSet(prisma, {
+      verseSetId,
+      userVerseId: userVerse.id,
+      restored: prior?.deletedAt != null,
     });
+    if ('error' in placed) {
+      return placed;
+    }
 
     revalidatePath(`/verse_sets/${verseSetId}`);
 

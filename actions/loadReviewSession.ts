@@ -8,6 +8,7 @@ import {
   selectDueReviewSession,
 } from '@/lib/dueVerses';
 import { accountTimeZone } from '@/lib/reviewSettings';
+import { liveUserVerse } from '@/lib/userVerseLifecycle';
 import {
   chooseReviewSession,
   emptyReviewSession,
@@ -359,7 +360,7 @@ async function dueVerses(input: {
 }): Promise<Remaining> {
   const { userId, request, reviewLimit, finishedVerseIds, now, timeZone } = input;
   const rows = await prisma.userVerse.findMany({
-    where: { userId },
+    where: { userId, ...liveUserVerse },
     select: {
       ...PASSAGE,
       lastReviewedAt: true,
@@ -412,7 +413,7 @@ async function generateDailyReview(input: {
   now: Date;
 }): Promise<LoadedReviewSession> {
   const rows = await prisma.userVerse.findMany({
-    where: { userId: input.userId },
+    where: { userId: input.userId, ...liveUserVerse },
     select: {
       ...PASSAGE,
       lastReviewedAt: true,

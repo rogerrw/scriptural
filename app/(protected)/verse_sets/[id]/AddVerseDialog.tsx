@@ -63,11 +63,11 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
         translation,
         verseSetId,
       });
-      if (data?.error) {
+      if (data && 'error' in data) {
         setSubmitError({ key: lookupKey, message: data.error });
         return;
       }
-      if (data?.success) {
+      if (data && 'success' in data) {
         toggleDialog(false);
       }
     });

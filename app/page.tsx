@@ -5,6 +5,7 @@ import { ReviewYearHeatmap } from '@/component-library/review-year-grid';
 import { reviewStreakQuery } from '@/lib/review-streak';
 import { accountTimeZone } from '@/lib/reviewSettings';
 import prisma from '@/prisma';
+import { practicedVerseWhere } from '@/lib/userVerseLifecycle';
 import { Card, CardHeader, CardTitle, CardContent } from '@/component-library/card';
 
 const HomePage = async () => {
@@ -23,7 +24,7 @@ const HomePage = async () => {
 
   const [practicedVerses, completedReviewSessions, completedSessions] = await Promise.all([
     prisma.userVerse.count({
-      where: { userId, userVerseReviews: { some: { reviewedAt: { not: null } } } },
+      where: practicedVerseWhere(userId),
     }),
     prisma.reviewSession.count({ where: { userId, endedAt: { not: null } } }),
     prisma.reviewSession.findMany({

@@ -7,8 +7,8 @@ import { KeyboardIcon } from 'lucide-react';
 import { ScrollArea } from '@/component-library/scroll-area';
 import VerseCard from '@/component-library/verse-card';
 import AddVerseDialog from './AddVerseDialog';
-import DeleteVerseFromSetButton from './DeleteVerseFromSetButton';
 import DeleteVerseSetMenu from './DeleteVerseSetMenu';
+import VerseInSetMenu from './VerseInSetMenu';
 
 type VerseSetWithVerses = Prisma.VerseSetGetPayload<{
   include: { verses: { include: { userVerse: true } } };
@@ -44,7 +44,9 @@ const VerseSetContent = ({ verseSetId, verseSet }: VerseSetContentProps) => {
               verseNumber={verse.userVerse.startingVerse}
               translation={verse.userVerse.translation}
               reviewHref={`/review?setId=${verseSetId}&startId=${verse.userVerse.id}`}
-              actions={<DeleteVerseFromSetButton verseSetVerseId={verse.id} />}
+              actions={
+                <VerseInSetMenu verseSetVerseId={verse.id} userVerseId={verse.userVerse.id} />
+              }
             />
           ))}
         </div>

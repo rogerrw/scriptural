@@ -6,6 +6,7 @@ import { UserVerse } from '@prisma/client';
 import { Button } from '@/component-library/button';
 import { ScrollArea } from '@/component-library/scroll-area';
 import VerseCard from '@/component-library/verse-card';
+import RemoveVerseButton from './RemoveVerseButton';
 
 const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
   return (
@@ -29,6 +30,7 @@ const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
               chapterNumber={verse.chapter}
               verseNumber={verse.startingVerse}
               translation={verse.translation}
+              actions={<RemoveVerseButton userVerseId={verse.id} />}
             />
           ))}
         </div>

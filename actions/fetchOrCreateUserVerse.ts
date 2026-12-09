@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import prisma from '@/prisma';
 import { z } from 'zod';
 import { fetchVerse } from './fetchVerse';
+import { restoreUserVerse } from '@/lib/userVerseLifecycle';
 
 const FetchOrCreateUserVerseSchema = z.object({
   book: z.string(),
@@ -38,18 +39,15 @@ export async function fetchOrCreateUserVerse(params: z.infer<typeof FetchOrCreat
     };
   }
 
-  const userVerse = await prisma.userVerse.findFirst({
-    where: {
-      userId: user.id,
-      book,
-      chapter,
-      startingVerse,
-      translation,
-    },
+  const existing = await restoreUserVerse(prisma, {
+    userId: user.id,
+    book,
+    chapter,
+    startingVerse,
+    translation,
   });
-
-  if (userVerse) {
-    return userVerse;
+  if (existing) {
+    return existing.verse;
   }
 
   const newUserVerse = await prisma.userVerse.create({

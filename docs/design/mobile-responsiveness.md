@@ -89,7 +89,7 @@ Inside the drawer, all text and controls obey the `p-4` inset. The header row sh
 
 #### Dialog over the page state
 
-Modal dialogs (`CreateVerseSetDialog`, `AddVerseDialog`, `DeleteVerseFromSetButton`) open only when the mobile drawer is closed. An open dialog mounts the `z-50` scrim over header, page content, and footer and locks background scroll.
+Modal dialogs (`CreateVerseSetDialog`, `AddVerseDialog`, `VerseInSetMenu`, `DeleteVerseSetMenu`) open only when the mobile drawer is closed. An open dialog mounts the `z-50` scrim over header, page content, and footer and locks background scroll.
 
 The dialog panel centers in the viewport and never touches any viewport edge. Below `sm`, width is `w-[calc(100vw-2rem)]` (`16px` left and right margin), corner radius is `rounded-lg`, and padding is `p-4`. At `sm`, width is `sm:w-[calc(100vw-3rem)]` (`24px` left and right margin) up to the dialog max width (`max-w-lg` by default, `max-w-2xl` for `AddVerseDialog`) and padding returns to `sm:p-6`. Vertical height caps at `max-h-[calc(100dvh-2rem)]` with `overflow-y-auto` so long forms or verse previews scroll inside the panel rather than clipping off screen.
 
@@ -229,7 +229,7 @@ At `lg` and `xl`, `Footer` keeps `mx-8 flex gap-8 px-8 py-2` with identical link
 
 ## Verse sets
 
-This section covers `/verse_sets`, `/verse_sets/[id]`, `VerseSetsLayout`, `VerseSetList`, `AllVersesContent`, `VerseSetContent`, `CreateVerseSetDialog`, `AddVerseDialog`, and `DeleteVerseFromSetButton`.
+This section covers `/verse_sets`, `/verse_sets/all`, `/verse_sets/[id]`, `VerseSetsLayout`, `VerseSetList`, `AllVersesContent`, `VerseSetContent`, `CreateVerseSetDialog`, `AddVerseDialog`, and `VerseInSetMenu`.
 
 ### Current issues
 
@@ -239,8 +239,8 @@ This section covers `/verse_sets`, `/verse_sets/[id]`, `VerseSetsLayout`, `Verse
 
 #### Two-pane layout (`VerseSetsLayout` and `VerseSetList`)
 
-1. Below `md` (both base and `sm`), the set list is not on the page. The detail pane is the page (`w-full min-w-0`). A control labeled `Verse sets` opens a left drawer that reuses the navigation drawer panel (`w-72 max-w-[80vw]`, scrim, scroll lock, internal scroll). `VerseSetList` fills that panel. Choosing a set closes the drawer and shows that set. `AddVerseDialog` stays an inset dialog.
-2. At `md`, the layout switches to side-by-side columns (`md:flex-row md:items-start md:gap-6`). The sidebar is `md:w-48 md:max-w-48 md:shrink-0` (`192px`), leaving `424px` for the detail pane at `768px`. The list drawer is not used at `md` and up.
+1. Below `md`, `/verse_sets` shows only the list. **All verses** goes to `/verse_sets/all`. A set goes to `/verse_sets/[id]`. Those routes hide the list and show a **Verse sets** back link. At `md` and up the list stays beside the open page. `AddVerseDialog` stays an inset dialog.
+2. At `md`, the layout switches to side-by-side columns (`md:flex-row md:items-start md:gap-6`). The sidebar is `md:w-48 md:max-w-48 md:shrink-0` (`192px`), leaving `424px` for the detail pane at `768px`. Below `md` the list is not shown beside a set or **All verses**.
 3. Each button in `VerseSetList` handles long set names without expanding the column (`whitespace-normal break-words text-left` or `truncate` inside `min-w-0`).
 
 #### Detail panes (`AllVersesContent` and `VerseSetContent`)
@@ -253,7 +253,7 @@ This section covers `/verse_sets`, `/verse_sets/[id]`, `VerseSetsLayout`, `Verse
 
 #### Verse set dialogs
 
-1. `CreateVerseSetDialog`, `DeleteVerseFromSetButton`, and `AddVerseDialog` inherit the shared dialog margin, max-height scrolling, and `DialogFooter` vertical gap rules.
+1. `CreateVerseSetDialog`, `VerseInSetMenu`, `DeleteVerseSetMenu`, and `AddVerseDialog` inherit the shared dialog margin, max-height scrolling, and `DialogFooter` vertical gap rules. The set menu and the verse menu open a confirm dialog before they write.
 2. Inside `AddVerseDialog`, the four-field container stacks vertically (`flex flex-col gap-4 py-4`) below `md`. `Book` (`Combobox`), `Chapter`, `Verse`, and `Translation` (`SelectTrigger`) each take `w-full` and `h-10`.
 3. At `md`, the `AddVerseDialog` field container restores `md:flex-row md:gap-4`. `Book` uses `md:w-48` (`lg:w-[200px]`), `Chapter` and `Verse` use `md:min-w-0 md:flex-1` (minimum `w-16`), and `Translation` uses `md:w-[120px]`.
 4. When a verse preview appears inside `AddVerseDialog`, it renders using the responsive `VerseCard` layout and scrolls inside the dialog container when vertical space is tight.

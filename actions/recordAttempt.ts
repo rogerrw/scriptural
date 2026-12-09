@@ -7,6 +7,7 @@ import prisma from '@/prisma';
 import { nextReviewAt } from '@/lib/nextReviewAt';
 import { openReviewSession, recordReviewSessionAttempts } from '@/lib/reviewSession';
 import { accountTimeZone } from '@/lib/reviewSettings';
+import { prepareAttemptVerse } from '@/lib/userVerseLifecycle';
 import {
   gradeAttempt,
   replayKeystrokes,
@@ -181,17 +182,15 @@ export async function recordAttempt(
         return { error: 'Review attempt could not be found.' };
       }
 
-      const pending =
-        saved && !ownedSession
-          ? await tx.userVerseReview.findFirst({
-              where: {
-                userVerseId: saved.id,
-                reviewedAt: null,
-                reviewSession: { userId, endedAt: null, planned: true },
-              },
-              orderBy: { id: 'asc' },
-            })
-          : null;
+      const prepared = await prepareAttemptVerse(tx, {
+        userId,
+        saved: saved ? { id: saved.id, deletedAt: saved.deletedAt } : null,
+        ownedSessionId: ownedSession?.id ?? null,
+      });
+      if ('error' in prepared) {
+        return prepared;
+      }
+      const pending = prepared.pending;
 
       const [mean, best, account] = await Promise.all([
         tx.userVerseReview.aggregate({
