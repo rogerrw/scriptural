@@ -1,0 +1,27 @@
+name: Preview cleanup
+
+# Deletes a pull request's Neon branch when the pull request closes or merges,
+# so open branches stay under the Neon plan's limit.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  delete-branch:
+    name: Delete Neon branch
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: Preview
+    steps:
+      # The branch is missing if no preview ever deployed; that is not a failure.
+      - uses: neondatabase/delete-branch-action@v3
+        continue-on-error: true
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: preview/pr-${{ github.event.number }}
