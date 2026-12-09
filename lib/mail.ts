@@ -18,8 +18,11 @@ export async function sendVerificationEmail(
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
+    console.error('verification mail not sent: RESEND_API_KEY is not set');
     return 'rejected';
   }
+  // MAIL_FROM overrides the sender until Resend has a verified domain for it.
+  const from = process.env.MAIL_FROM || message.from;
 
   try {
     const response = await fetch('https://api.resend.com/emails', {
@@ -29,7 +32,7 @@ export async function sendVerificationEmail(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: message.from,
+        from,
         to: message.to,
         subject: message.subject,
         text: message.link,

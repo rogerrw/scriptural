@@ -62,7 +62,7 @@ The Account pane shows `User.email` in a read-only field and writes neither that
 
 ### Sign-in
 
-Password signup goes through `applyVerification` in `lib/applyVerification.ts`. A rejected send deletes the new user. An email that already has an account gets "Email already in use" and no message. A valid confirmation link sets `emailVerified` and does not sign the person in. The from address is `Scriptural <noreply@scriptural.app>`.
+Password signup goes through `applyVerification` in `lib/applyVerification.ts`. A rejected send deletes the new user. An email that already has an account gets "Email already in use" and no message. A valid confirmation link sets `emailVerified` and does not sign the person in. The default from address is `Scriptural <noreply@scriptural.app>`. Production sends through Resend with `RESEND_API_KEY`. Variable `MAIL_FROM` replaces the sender. Until `scriptural.app` is verified in Resend, Vercel sets it to `Scriptural <onboarding@resend.dev>`, which delivers only to the Resend account owner.
 
 `DEFAULT_LOGIN_REDIRECT` in `routes.ts` is `/`.
 
