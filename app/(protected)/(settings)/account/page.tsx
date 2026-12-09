@@ -11,7 +11,9 @@ import {
 } from '@/lib/settingsSection';
 import { accountDarkTheme, accountLightTheme, accountViewMode } from '@/lib/theme';
 import prisma from '@/prisma';
+import AccountStats from './AccountStats';
 import Profile from './Profile';
+import SettingsPanel from './SettingsPanel';
 
 type SearchParams = { [key: string]: string | string[] | undefined };
 
@@ -52,25 +54,34 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
   }
 
   const profile = publicProfile(account);
+  const tab = requestedTab ?? rememberedTab ?? 'settings';
+  const section = requestedSection ?? rememberedSection ?? 'account';
 
   return (
-    <div className="fadein flex w-full flex-col gap-4">
+    <div className="fadein flex w-full min-w-0 flex-col gap-4">
       <Profile
-        tab={requestedTab ?? rememberedTab ?? 'settings'}
+        tab={tab}
         tabSpecified={requestedTab !== null}
-        section={requestedSection ?? rememberedSection ?? 'account'}
+        section={section}
         sectionSpecified={requestedSection !== null}
         username={profile.username}
         memberSince={profile.memberSince}
         image={account.image}
-        email={account.email}
-        reviewLimit={account.reviewLimit}
-        timezone={account.timezone}
-        punctuationRequired={punctuationRequired(account.punctuationRequired)}
-        lightTheme={accountLightTheme(account.lightTheme)}
-        darkTheme={accountDarkTheme(account.darkTheme)}
-        viewMode={accountViewMode(account.viewMode)}
-      />
+      >
+        {tab === 'stats' ? <AccountStats /> : null}
+        {tab === 'settings' ? (
+          <SettingsPanel
+            section={section}
+            reviewLimit={account.reviewLimit}
+            email={account.email}
+            timezone={account.timezone}
+            punctuationRequired={punctuationRequired(account.punctuationRequired)}
+            lightTheme={accountLightTheme(account.lightTheme)}
+            darkTheme={accountDarkTheme(account.darkTheme)}
+            viewMode={accountViewMode(account.viewMode)}
+          />
+        ) : null}
+      </Profile>
     </div>
   );
 };

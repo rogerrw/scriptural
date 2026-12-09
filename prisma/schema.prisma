@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Production is built on a GitHub runner (Debian) and runs on Vercel (Amazon Linux).
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -145,6 +147,48 @@ model VerificationRequest {
 
   @@unique([identifier, token])
   @@map("verification_requests")
+}
+
+// Bible text. `npm run seed` fills these from holybooks JSON.
+model BibleBook {
+  id        Int          @id // canonical position, Genesis = 1
+  code      String       @unique @db.Char(3) // holybooks folder code, such as GEN
+  name      String       @unique // matches UserVerse.book
+  testament Testament
+  verses    BibleVerse[]
+
+  @@map("bible_books")
+}
+
+model BibleTranslation {
+  id              String       @id // ESV, KJV, NASB: matches UserVerse.translation
+  name            String // full name, such as English Standard Version
+  copyrightNotice String?      @map("copyright_notice") // null for public domain
+  publisherUrl    String?      @map("publisher_url")
+  isPublic        Boolean      @default(false) @map("is_public") // licensed for public display
+  verses          BibleVerse[]
+
+  @@map("bible_translations")
+}
+
+model BibleVerse {
+  id            Int              @id @default(autoincrement())
+  bookId        Int              @map("book_id")
+  chapter       Int
+  verse         Int
+  translationId String           @map("translation_id")
+  text          String
+  book          BibleBook        @relation(fields: [bookId], references: [id])
+  translation   BibleTranslation @relation(fields: [translationId], references: [id])
+
+  @@unique([translationId, bookId, chapter, verse])
+  @@index([bookId, chapter, verse])
+  @@map("bible_verses")
+}
+
+enum Testament {
+  OT
+  NT
 }
 
 enum UserRole {

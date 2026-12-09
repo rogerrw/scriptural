@@ -8,9 +8,31 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Branches
+
+Name a branch `<type>-<title>`, with the title in lowercase words joined by hyphens. Use a hyphen after the type, not a slash.
+
+- `feat-<title>` adds or changes behavior, such as `feat-bible-verses-postgres`.
+- `fix-<title>` corrects a bug.
+- `chore-<title>` covers documentation and tests. It holds non-functional changes only.
+
 ## Decisions
 
 Shipped constraints live here. Open specs stay in `docs/prd/`.
+
+### Deploys and migrations
+
+GitHub Actions makes every deploy. `vercel.json` turns off Vercel's git deploys. The Vercel build never migrates.
+
+A pull request from this repository gets a preview through `.github/workflows/preview.yml`. The first push creates Neon branch `preview/pr-<number>` from the production branch. Each later push resets that branch to production. The workflow then runs `prisma migrate deploy` on the branch and deploys a Vercel preview. That deployment's database variables point at the branch. A fork pull request gets no preview. Closing the pull request deletes the branch through `preview-cleanup.yml`.
+
+Production goes through `.github/workflows/production.yml` after CI passes on a push to `main`. The job waits for approval on the GitHub `Production` environment. It migrates production Neon, then builds and deploys Vercel production from the commit CI tested. A failed migration deploys nothing. A run can be retried from the Actions tab.
+
+The `Production` environment holds secret `DATABASE_URL_UNPOOLED`, Neon's direct production connection. The `Preview` environment holds secret `NEON_API_KEY` and variable `NEON_PROJECT_ID`. Optional variables `NEON_PRODUCTION_BRANCH`, `NEON_DATABASE`, and `NEON_ROLE` default to `main`, `neondb`, and `neondb_owner`. The repository holds secret `VERCEL_TOKEN` and variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+
+Production migrates before it deploys, so new code never meets an older schema. The old deploy still serves while a migration runs. Prefer adding columns and tables first and dropping them in a later release.
+
+The Bible seed, `npm run seed`, is not part of a deploy. It reads `HOLYBOOKS_PATHNAME`, which exists only on a local machine. Run it by hand against `POSTGRES_URL_NON_POOLING`.
 
 ### Review sessions
 
@@ -26,7 +48,7 @@ Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from p
 
 **Review** on a verse set opens that set's verses even when none are due, capped at `reviewLimit`. **Review** on All verses opens every verse for that user. **Continue** on the end screen opens every verse for that user, soonest `nextReviewAt` first, including verses that are not due. A null `nextReviewAt` sorts before any timestamp. Continue does not resume an open session. It ends any open unplanned session, then starts a new one. The open Daily Review plan stays open. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
 
-The home count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
+The Stats pane count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
 
 ### Profile
 
@@ -36,11 +58,11 @@ The home count of completed review sessions counts rows with `endedAt` set. The 
 
 Opening `/account` without a tab restores the last tab. Stats returns to `/account?tab=stats`. Friends returns to `/account?tab=friends`. Settings returns to `/account?tab=settings&section=` plus the last pane, Account, Review, Appearance, or Notifications. Choosing a tab writes the `account-tab` cookie. Choosing a pane also writes the `settings-section` cookie.
 
-The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts stay on the home page.
+The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts, the seven-day streak, and the year heatmap are on the Stats pane. From `md` up that pane is centered and matches the settings width. Below `md` the year heatmap scrolls inside the pane, and the pane stays within the screen. `/` shows nothing. Below `md` that route is the Global tab, with a trophy icon.
 
 ### Sign-in
 
-Password signup goes through `applyVerification` in `lib/applyVerification.ts`. A rejected send deletes the new user. An email that already has an account gets "Email already in use" and no message. A valid confirmation link sets `emailVerified` and does not sign the person in. The from address is `Scriptural <noreply@scriptural.app>`.
+Password signup goes through `applyVerification` in `lib/applyVerification.ts`. A rejected send deletes the new user. An email that already has an account gets "Email already in use" and no message. A valid confirmation link sets `emailVerified` and does not sign the person in. The default from address is `Scriptural <noreply@scriptural.app>`. Production sends through Resend with `RESEND_API_KEY`. Variable `MAIL_FROM` replaces the sender. Until `scriptural.app` is verified in Resend, Vercel sets it to `Scriptural <onboarding@resend.dev>`, which delivers only to the Resend account owner.
 
 `DEFAULT_LOGIN_REDIRECT` in `routes.ts` is `/`.
 

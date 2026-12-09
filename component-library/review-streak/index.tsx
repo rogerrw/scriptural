@@ -12,20 +12,25 @@ import type { StreakDay } from '@/lib/review-streak';
 export function ReviewStreak({ days }: { readonly days: readonly StreakDay[] }) {
   return (
     <TooltipProvider delayDuration={100} skipDelayDuration={0}>
-      <ol className="flex gap-4" aria-label="Daily reviews over the last seven days">
+      <ol
+        className="grid w-full min-w-0 grid-cols-7 gap-1 sm:flex sm:w-auto sm:gap-4"
+        aria-label="Daily reviews over the last seven days"
+      >
         {days.map((day) => {
           const status = day.completed
             ? `Daily review completed on ${day.label}`
             : `No daily review on ${day.label}`;
           return (
-            <li key={day.date}>
+            <li key={day.date} className="min-w-0">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span aria-label={status} className="flex flex-col items-center gap-1">
+                  <span aria-label={status} className="flex min-w-0 flex-col items-center gap-1">
                     <Flame
                       aria-hidden
                       className={
-                        day.completed ? 'size-7 text-orange-500' : 'size-7 text-muted-foreground'
+                        day.completed
+                          ? 'size-6 text-orange-500 sm:size-7'
+                          : 'size-6 text-muted-foreground sm:size-7'
                       }
                       fill={day.completed ? 'currentColor' : 'none'}
                     />
