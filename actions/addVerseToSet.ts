@@ -28,6 +28,13 @@ export async function addVerseToSet(
     if (!userId) {
       return { error: 'Unauthorized' };
     }
+    const verseSet = await prisma.verseSet.findFirst({
+      where: { id: verseSetId, userId },
+      select: { id: true },
+    });
+    if (!verseSet) {
+      return { error: 'Verse set not found' };
+    }
     const prior = await prisma.userVerse.findFirst({
       where: { userId, book, chapter, startingVerse, translation },
       select: { deletedAt: true },
@@ -43,15 +50,6 @@ export async function addVerseToSet(
         error: userVerse.error,
       };
     }
-    const verseSet = await prisma.verseSet.findUnique({
-      where: {
-        id: verseSetId,
-      },
-    });
-    if (!verseSet) {
-      return { error: 'Verse set not found' };
-    }
-
     const placed = await placeVerseInSet(prisma, {
       verseSetId,
       userVerseId: userVerse.id,

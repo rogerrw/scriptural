@@ -494,7 +494,11 @@ async function cardVerses(input: {
   const set = await prisma.verseSet.findFirst({
     where: { id: setId, userId },
     select: {
-      verses: { orderBy: { id: 'asc' }, select: { userVerse: { select: PASSAGE } } },
+      verses: {
+        where: { userVerse: liveUserVerse },
+        orderBy: { id: 'asc' },
+        select: { userVerse: { select: PASSAGE } },
+      },
     },
   });
   if (!set || set.verses.length === 0) {

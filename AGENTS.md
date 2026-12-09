@@ -50,6 +50,16 @@ Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from p
 
 The Stats pane count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
 
+### Removing verses and sets
+
+`UserVerse.deletedAt` marks a removed verse. Null means the verse is live. **Remove verse** on **All verses**, and in the **Verse actions** menu on a set card, sets `deletedAt` after a confirm dialog. `removeUserVerse` in `lib/userVerseLifecycle.ts` refuses a row the person does not own or one already removed. Removing keeps the `UserVerseReview` rows and the `VerseSetVerse` rows.
+
+`liveUserVerse` filters removed rows out of **All verses**, set pages, the card review walk, the practiced-verse count, and new review sessions. A set membership to a removed verse stays stored and hidden. Adding a removed verse again through `fetchOrCreateUserVerse` clears `deletedAt` on the same row, so its reviews, scores, and memberships come back. `addVerseToSet` checks that the person owns the set before it creates or restores a verse. It returns `Already in this set` for a verse already visible in that set and never inserts a second membership.
+
+An open review session keeps the attempts it already planned for a removed verse. `recordAttempt` finishes such an attempt and leaves `deletedAt` set. With no open planned attempt, it refuses a removed verse and does not insert a new row.
+
+**Delete set** in the verse set menu deletes the `VerseSet` and its `VerseSetVerse` rows in one transaction, through `deleteVerseSet` in `lib/deleteVerseSet.ts`. The verses and their reviews stay on **All verses**. Below `md`, `/verse_sets` shows only the set list, and **All verses** and each set are their own pages with a **Verse sets** link back.
+
 ### Profile
 
 `publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. A level bar on that header is a placeholder and does not read `experience`.
