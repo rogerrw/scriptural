@@ -1,8 +1,5 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# seed mongodb data
-data.json
-
 # dependencies
 /node_modules
 /.pnp
@@ -40,4 +37,5 @@ next-env.d.ts
 
 storybook-static
 
+# worktrees -- these should not be in the project directory but adding here just in case
 .worktrees/
