@@ -26,8 +26,20 @@ before(async () => {
   }
   await db.bibleVerse.createMany({
     data: [
-      { bookId: 43, chapter: 3, verse: 16, translationId: 'ESV', text: 'For God so loved the world,' },
-      { bookId: 43, chapter: 3, verse: 16, translationId: 'KJV', text: 'For God so loved the world, that' },
+      {
+        bookId: 43,
+        chapter: 3,
+        verse: 16,
+        translationId: 'ESV',
+        text: 'For God so loved the world,',
+      },
+      {
+        bookId: 43,
+        chapter: 3,
+        verse: 16,
+        translationId: 'KJV',
+        text: 'For God so loved the world, that',
+      },
     ],
   });
 });
@@ -38,18 +50,26 @@ after(async () => {
   await db.$disconnect();
 });
 
-test('findBibleVerse returns one translation with the Book_chapter_verse id', { skip }, async () => {
-  assert.deepEqual(await findBibleVerse(db, 'John', 3, 16, 'KJV'), {
-    id: 'John_3_16',
-    text: 'For God so loved the world, that',
-  });
-});
+test(
+  'findBibleVerse returns one translation with the Book_chapter_verse id',
+  { skip },
+  async () => {
+    assert.deepEqual(await findBibleVerse(db, 'John', 3, 16, 'KJV'), {
+      id: 'John_3_16',
+      text: 'For God so loved the world, that',
+    });
+  },
+);
 
-test('findBibleVerse returns null for a missing verse, book, or translation', { skip }, async () => {
-  assert.equal(await findBibleVerse(db, 'John', 3, 99, 'ESV'), null);
-  assert.equal(await findBibleVerse(db, 'Jhn', 3, 16, 'ESV'), null);
-  assert.equal(await findBibleVerse(db, 'John', 3, 16, 'NASB'), null);
-});
+test(
+  'findBibleVerse returns null for a missing verse, book, or translation',
+  { skip },
+  async () => {
+    assert.equal(await findBibleVerse(db, 'John', 3, 99, 'ESV'), null);
+    assert.equal(await findBibleVerse(db, 'Jhn', 3, 16, 'ESV'), null);
+    assert.equal(await findBibleVerse(db, 'John', 3, 16, 'NASB'), null);
+  },
+);
 
 test('findBibleVerseTranslations keys every translation by id', { skip }, async () => {
   assert.deepEqual(await findBibleVerseTranslations(db, 'John', 3, 16), {
