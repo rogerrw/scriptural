@@ -36,5 +36,6 @@ yarn-error.log*
 next-env.d.ts
 
 storybook-static
-# git worktrees
-/.worktrees/
+
+# worktrees -- these should not be in the project directory but adding here just in case
+.worktrees/
