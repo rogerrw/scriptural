@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileImagePath, profileImageUrl, profileInitial, publicProfile } from './profile.ts';
+import {
+  memberImageUrl,
+  profileImagePath,
+  profileImageUrl,
+  profileInitial,
+  publicProfile,
+} from './profile.ts';
 
 test('the profile mark uses the first letter of the username', () => {
   assert.equal(profileInitial('Ada'), 'A');
@@ -85,4 +91,13 @@ test('a missing or unrecognized timezone uses UTC', () => {
     publicProfile({ name: 'Ada', created_at, timezone: 'Not/AZone' }).memberSince,
     'January 2026',
   );
+});
+
+test("another person's upload names its owner", () => {
+  const url = memberImageUrl('abc123', profileImagePath(12));
+  assert.equal(url, '/api/profile-image/abc123?v=12');
+  assert.equal(profileImageUrl(url), url);
+  assert.equal(memberImageUrl('abc123', 'https://example.com/a.png'), 'https://example.com/a.png');
+  assert.equal(memberImageUrl('abc123', null), null);
+  assert.equal(profileImageUrl('/api/profile-image/a/b?v=1'), null);
 });
