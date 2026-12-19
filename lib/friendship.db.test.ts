@@ -10,6 +10,7 @@ import {
   searchMembers,
   sendFriendRequest,
 } from './friendship.ts';
+import { loadMemberProfile } from './publicProfile.ts';
 
 const url = process.env.TEST_POSTGRES_URL;
 const skip = !url && 'TEST_POSTGRES_URL not set';
@@ -167,6 +168,27 @@ test('search matches usernames only', { skip }, async () => {
   assert.deepEqual(await names('b'), []);
   assert.deepEqual(await names('private.test'), []);
   assert.deepEqual(await names('Ada'), []);
+});
+
+test('a public profile holds only the allowed fields', { skip }, async () => {
+  await sendFriendRequest(db, ada, ben);
+  await answerFriendRequest(db, ben, ada, 'ACCEPTED');
+  const profile = await loadMemberProfile(db, ben, new Date());
+  assert.ok(profile);
+  assert.deepEqual(Object.keys(profile).sort(), [
+    'experience',
+    'friendCount',
+    'id',
+    'image',
+    'memberSince',
+    'stats',
+    'username',
+    'year',
+  ]);
+  assert.equal(profile.friendCount, 1);
+  assert.doesNotMatch(JSON.stringify(profile), /private\.test|secret-hash|Los_Angeles/);
+  assert.equal(await loadMemberProfile(db, 'missing', new Date()), null);
+  assert.equal(await loadMemberProfile(db, await user('Hidden', false), new Date()), null);
 });
 
 test('deleting a user deletes their friendships', { skip }, async () => {
