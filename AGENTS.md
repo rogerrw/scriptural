@@ -16,6 +16,10 @@ Name a branch `<type>-<title>`, with the title in lowercase words joined by hyph
 - `fix-<title>` corrects a bug.
 - `chore-<title>` covers documentation and tests. It holds non-functional changes only.
 
+## Worktrees
+
+If the developer requests that work be done in a worktree, create the worktree in a sibling directory called `scriptural-worktrees/<branchname>`
+
 ## Decisions
 
 Shipped constraints live here. Open specs stay in `docs/prd/`.
