@@ -3,7 +3,6 @@ import test from 'node:test';
 import {
   chooseReviewSession,
   hideOffset,
-  openReviewSession,
   isLatestFinishedReview,
   unplannedSummaryIncluded,
   parseReviewSessionRequest,
@@ -28,24 +27,7 @@ function verse(overrides: Partial<DueVerse> & Pick<DueVerse, 'id' | 'reference'>
   };
 }
 
-test('no review session starts a new one', () => {
-  const started = openReviewSession({ latestSession: null });
-  assert.equal(started.resumed, false);
-  assert.deepEqual(started.finishedVerseIds, []);
-});
-
-test('reload keeps the open session and drops verses already finished', () => {
-  const again = openReviewSession({
-    latestSession: {
-      id: 'review-session-1',
-      endedAt: null,
-      finishedVerseIds: [1],
-    },
-  });
-  assert.equal(again.resumed, true);
-  assert.equal(again.sessionId, 'review-session-1');
-  assert.deepEqual(again.finishedVerseIds, [1]);
-
+test('a resumed session drops verses already finished', () => {
   const finished = verse({
     id: 1,
     reference: 'John 1:1',
@@ -63,7 +45,7 @@ test('reload keeps the open session and drops verses already finished', () => {
     userId: ME,
     now: NOW,
     reviewLimit: 10,
-    finishedVerseIds: again.finishedVerseIds,
+    finishedVerseIds: [1],
   });
   assert.deepEqual(
     reviewSession.map((item) => item.reference),
@@ -272,16 +254,4 @@ test('hide offset counts earlier attempts of the same verse only', () => {
   assert.equal(hideOffset(sitting, 2), 1);
   assert.equal(hideOffset(sitting, 3), 0);
   assert.equal(hideOffset(sitting, 4), 2);
-});
-
-test('a ReviewSession with an end time is not resumed', () => {
-  const next = openReviewSession({
-    latestSession: {
-      id: 'review-session-1',
-      endedAt: new Date('2026-11-16T16:00:00-08:00'),
-      finishedVerseIds: [1, 2],
-    },
-  });
-  assert.equal(next.resumed, false);
-  assert.deepEqual(next.finishedVerseIds, []);
 });

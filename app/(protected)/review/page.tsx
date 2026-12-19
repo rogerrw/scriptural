@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { loadReviewSession } from '@/actions/loadReviewSession';
 import { parseReviewSessionRequest, parseSummaryReviewId } from '@/lib/reviewSession';
 import { punctuationRequired } from '@/lib/reviewSettings';
+import { experienceLevel } from '@/lib/experience';
+import { accountCosmetics, FIRST_CHARACTER_LEVEL } from '@/lib/unlocks';
 import { auth } from '@/auth';
 import prisma from '@/prisma';
 import ReviewSession from './ReviewSession';
@@ -47,12 +49,22 @@ const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams
   const queue = reviewSession.verses.map((verse) => verse.reviewId ?? verse.id).join(',');
   const session = await auth();
   const userId = session?.user?.id;
-  const account = userId
-    ? await prisma.user.findUnique({
-        where: { id: userId },
-        select: { punctuationRequired: true },
-      })
-    : null;
+  if (!userId) {
+    throw new Error('Review rendered without session.user.id');
+  }
+  const account = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      punctuationRequired: true,
+      experience: true,
+      firstCharacter: true,
+      caretStyle: true,
+      typingFont: true,
+      completionEffect: true,
+      profileFrame: true,
+    },
+  });
+  const firstCharacterUnlocked = experienceLevel(account.experience).level >= FIRST_CHARACTER_LEVEL;
 
   return pane(
     <ReviewSession
@@ -62,7 +74,10 @@ const ReviewPage = async ({ searchParams }: { searchParams: Promise<SearchParams
       verses={reviewSession.verses}
       finished={reviewSession.finished}
       resume={reviewSession.resume}
-      punctuationRequired={punctuationRequired(account?.punctuationRequired ?? null)}
+      punctuationRequired={punctuationRequired(account.punctuationRequired)}
+      firstCharacter={firstCharacterUnlocked && account.firstCharacter}
+      firstCharacterUnlocked={firstCharacterUnlocked}
+      cosmetics={accountCosmetics(account)}
     />,
   );
 };

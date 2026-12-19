@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Asterisk } from 'lucide-react';
+import { Asterisk, CaseUpper } from 'lucide-react';
 import { Input } from '../input';
 import { Toggle } from '../toggle';
 import { Card } from '../card';
@@ -9,10 +9,13 @@ import { ScrollArea } from '../scroll-area';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
 import { cn } from '@/lib/utils';
 import { updatePunctuationRequired } from '@/actions/punctuation';
+import { updateFirstCharacter } from '@/actions/rewards';
+import type { CosmeticValue } from '@/lib/unlocks';
 import {
   applyKeystroke,
   charMatches,
   fillPendingPunctuation,
+  firstCharacterDeletes,
   passageTokens,
   startAttempt,
   wordsHiddenLabel,
@@ -33,7 +36,25 @@ type VerseTyperProps = {
   difficulty: Difficulty;
   hideOffset: number;
   punctuationRequired: boolean;
-  onComplete?: (attempt: FinishedAttempt) => void;
+  firstCharacter?: boolean;
+  firstCharacterUnlocked?: boolean;
+  caretStyle?: CosmeticValue<'caretStyle'>;
+  typingFont?: CosmeticValue<'typingFont'>;
+  onComplete?: (attempt: FinishedAttempt, how: TypedHow) => void;
+};
+
+export type TypedHow = { readonly revealed: boolean; readonly firstCharacter: boolean };
+
+const FONT_CLASS: Record<CosmeticValue<'typingFont'>, string> = {
+  mono: 'font-mono',
+  serif: 'font-serif',
+  sans: 'font-sans',
+};
+
+const CARET_CLASS: Record<CosmeticValue<'caretStyle'>, string> = {
+  bar: 'w-0.5 bg-primary',
+  block: 'w-[1ch] rounded-sm bg-primary/40',
+  underline: 'w-[1ch] border-b-[3px] border-primary',
 };
 
 function wordCut(typed: string): number {
@@ -465,6 +486,10 @@ const VerseTyper = ({
   difficulty,
   hideOffset,
   punctuationRequired,
+  firstCharacter = false,
+  firstCharacterUnlocked = false,
+  caretStyle = 'bar',
+  typingFont = 'mono',
   onComplete,
 }: VerseTyperProps) => {
   const [attempt, setAttempt] = useState<Attempt>(() => startAttempt(verseText));
@@ -478,6 +503,9 @@ const VerseTyper = ({
     setPunctuationOn(punctuationRequired);
   }
   const [revealed, setRevealed] = useState(false);
+  const [firstCharacterOn, setFirstCharacterOn] = useState(firstCharacter);
+  // The mode of this attempt. The first keystroke locks it.
+  const [firstCharacterMode, setFirstCharacterMode] = useState(firstCharacter);
   const [caretIdle, setCaretIdle] = useState(false);
   const [timerStart] = useState(() => Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -491,6 +519,7 @@ const VerseTyper = ({
   const finishedRef = useRef(false);
   const originRef = useRef<number | null>(null);
   const punctuationRef = useRef(punctuationOn);
+  const howRef = useRef<TypedHow>({ revealed, firstCharacter: firstCharacterMode });
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -499,6 +528,10 @@ const VerseTyper = ({
   useEffect(() => {
     punctuationRef.current = punctuationOn;
   }, [punctuationOn]);
+
+  useEffect(() => {
+    howRef.current = { revealed, firstCharacter: firstCharacterMode };
+  }, [revealed, firstCharacterMode]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -604,7 +637,14 @@ const VerseTyper = ({
           isFirst || originRef.current === null
             ? 0
             : Math.round(performance.now() - originRef.current);
-        const keys = keystrokesFromInput(event, current.typed, t);
+        const { firstCharacter: lettersOnly } = howRef.current;
+        const keys =
+          lettersOnly && event.inputType === 'deleteContentBackward' && current.typed.length > 0
+            ? Array.from(
+                { length: firstCharacterDeletes(current.verseText, current.typed.length) },
+                () => ({ kind: 'delete' as const, t }),
+              )
+            : keystrokesFromInput(event, current.typed, t);
         if (keys === 'blocked' || keys.length === 0) {
           if (current.keystrokes.length === 0) {
             originRef.current = null;
@@ -615,7 +655,8 @@ const VerseTyper = ({
         let justFinished: FinishedAttempt | null = null;
         for (const keystroke of keys) {
           const after = applyKeystroke(next, keystroke, {
-            fillPunctuation: !punctuationRef.current,
+            fillPunctuation: !lettersOnly && !punctuationRef.current,
+            firstCharacter: lettersOnly,
           });
           if (next.status === 'typing' && after.status === 'finished') {
             justFinished = after;
@@ -625,7 +666,7 @@ const VerseTyper = ({
         if (justFinished && !finishedRef.current) {
           finishedRef.current = true;
           const done = justFinished;
-          queueMicrotask(() => onCompleteRef.current?.(done));
+          queueMicrotask(() => onCompleteRef.current?.(done, howRef.current));
         }
         return next;
       });
@@ -648,7 +689,7 @@ const VerseTyper = ({
   function changePunctuation(next: boolean) {
     setPunctuationOn(next);
     void updatePunctuationRequired({ punctuationRequired: next });
-    if (next) {
+    if (next || firstCharacterMode) {
       return;
     }
     setAttempt((current) => {
@@ -659,10 +700,18 @@ const VerseTyper = ({
       const filled = fillPendingPunctuation(current, t);
       if (filled.status === 'finished' && !finishedRef.current) {
         finishedRef.current = true;
-        queueMicrotask(() => onCompleteRef.current?.(filled));
+        queueMicrotask(() => onCompleteRef.current?.(filled, howRef.current));
       }
       return filled;
     });
+  }
+
+  function changeFirstCharacter(next: boolean) {
+    setFirstCharacterOn(next);
+    if (attempt.keystrokes.length === 0) {
+      setFirstCharacterMode(next);
+    }
+    void updateFirstCharacter({ firstCharacter: next });
   }
 
   const idle = !focused;
@@ -696,6 +745,27 @@ const VerseTyper = ({
                 </TooltipTrigger>
                 <TooltipContent side="top">{punctuationTip}</TooltipContent>
               </Tooltip>
+              {firstCharacterUnlocked ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Toggle
+                      size="sm"
+                      pressed={firstCharacterOn}
+                      onPressedChange={changeFirstCharacter}
+                      onPointerDown={keepTypingFocus}
+                      aria-label="First letter mode"
+                      className="size-10 border-0 bg-transparent px-0 text-muted-foreground shadow-none hover:bg-transparent hover:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 aria-pressed:bg-transparent aria-pressed:text-primary aria-pressed:hover:bg-transparent aria-pressed:hover:text-primary"
+                    >
+                      <CaseUpper />
+                    </Toggle>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    {firstCharacterOn === firstCharacterMode
+                      ? 'First letter mode (no XP)'
+                      : 'Changes on the next verse'}
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
             </TooltipProvider>
             <p className={cn(metaClass, 'whitespace-nowrap text-xs')} aria-label="Words hidden">
               {'words hidden: '}{' '}
@@ -723,7 +793,7 @@ const VerseTyper = ({
             event.preventDefault();
             resume();
           }}
-          className="relative flex h-72 flex-col overflow-hidden rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300 md:h-96"
+          className="relative flex h-72 flex-col overflow-hidden rounded-lg border-none bg-typer text-foreground shadow-none outline-none dark:text-gray-300 md:h-96"
         >
           <div
             className={cn(
@@ -749,7 +819,10 @@ const VerseTyper = ({
             >
               <div
                 ref={passageRef}
-                className="relative w-full font-mono text-2xl leading-relaxed md:text-3xl"
+                className={cn(
+                  'relative w-full text-2xl leading-relaxed md:text-3xl',
+                  FONT_CLASS[typingFont],
+                )}
               >
                 <Passage
                   verseText={verseText}
@@ -764,7 +837,8 @@ const VerseTyper = ({
                 <span
                   ref={caretRef}
                   className={cn(
-                    'pointer-events-none absolute w-0.5 bg-primary transition-[left,top] duration-75 ease-out motion-reduce:transition-none',
+                    'pointer-events-none absolute transition-[left,top] duration-75 ease-out motion-reduce:transition-none',
+                    CARET_CLASS[caretStyle],
                     caretIdle && focused && 'animate-caret-blink',
                   )}
                   style={{ height: '1.15em', visibility: 'hidden' }}
@@ -777,7 +851,7 @@ const VerseTyper = ({
             aria-hidden={!hideOverlay}
             tabIndex={hideOverlay ? 0 : -1}
             className={cn(
-              'absolute inset-0 cursor-pointer rounded-lg bg-background/70 font-mono text-base font-medium text-foreground transition-opacity duration-150 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none dark:bg-gray-900/40 dark:text-gray-100 dark:hover:text-white',
+              'absolute inset-0 cursor-pointer rounded-lg bg-background/70 font-mono text-base font-medium text-foreground transition-opacity duration-150 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none dark:bg-typer/40 dark:text-gray-100 dark:hover:text-white',
               hideOverlay ? 'opacity-100' : 'pointer-events-none opacity-0',
             )}
             onMouseDown={(event) => {

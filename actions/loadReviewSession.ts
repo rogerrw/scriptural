@@ -28,8 +28,8 @@ import {
   toWpm,
   type AttemptSummary,
   type Difficulty,
-  type Score,
 } from '@/lib/typing';
+import { reviewSummary, SUMMARY_REVIEW } from '@/lib/storeAttempt';
 
 const PASSAGE = {
   id: true,
@@ -59,43 +59,52 @@ type Passage = {
   nextReviewAt: Date | null;
 };
 
+const SESSION_REVIEWS = {
+  orderBy: { id: 'asc' as const },
+  select: {
+    id: true,
+    userVerseId: true,
+    reviewedAt: true,
+    grade: true,
+    difficulty: true,
+    cpm: true,
+    firstCharacter: true,
+    userVerse: { select: PASSAGE },
+  },
+} as const;
+
+// typedReviews are Daily Review rows that were typed in this session.
 const OPEN_SESSION = {
   id: true,
   endedAt: true,
   planned: true,
-  userVerseReviews: {
-    orderBy: { id: 'asc' as const },
-    select: {
-      id: true,
-      userVerseId: true,
-      reviewedAt: true,
-      grade: true,
-      difficulty: true,
-      cpm: true,
-      userVerse: { select: PASSAGE },
-    },
-  },
+  createdAt: true,
+  userVerseReviews: SESSION_REVIEWS,
+  typedReviews: SESSION_REVIEWS,
 } as const;
+
+type SessionReviewRow = {
+  id: number;
+  userVerseId: number;
+  reviewedAt: Date | null;
+  grade: number | null;
+  difficulty: number;
+  cpm: number | null;
+  firstCharacter: boolean;
+  userVerse: Passage;
+};
 
 type OpenSessionRow = {
   id: string;
   endedAt: Date | null;
   planned: boolean;
-  userVerseReviews: {
-    id: number;
-    userVerseId: number;
-    reviewedAt: Date | null;
-    grade: number | null;
-    difficulty: number;
-    cpm: number | null;
-    userVerse: Passage;
-  }[];
+  userVerseReviews: SessionReviewRow[];
+  typedReviews: SessionReviewRow[];
 };
 
 function completedReviews(row: OpenSessionRow) {
-  return row.userVerseReviews.filter(
-    (review): review is typeof review & { grade: number; cpm: number } =>
-      review.reviewedAt !== null && review.grade !== null && review.cpm !== null,
+  return [...row.userVerseReviews, ...row.typedReviews].filter(
+    (review) => review.reviewedAt !== null && (review.firstCharacter || review.grade !== null),
   );
 }
 
@@ -116,7 +125,7 @@ function finishedVerses(row: OpenSessionRow): FinishedVerse[] {
     translation: review.userVerse.translation,
     grade: review.grade,
     difficulty: review.difficulty,
-    wpm: toWpm(review.cpm),
+    wpm: review.cpm === null ? null : toWpm(review.cpm),
   }));
 }
 
@@ -147,7 +156,6 @@ function reviewSessionVerse(
 
 type SavedSummary = {
   reviewId: number;
-  sessionId: string;
   verse: ReviewSessionVerse;
   summary: AttemptSummary;
   typed: string;
@@ -176,23 +184,14 @@ async function savedSummary(userId: string, reviewId: number): Promise<SavedSumm
     where: {
       id: reviewId,
       reviewedAt: { not: null },
-      grade: { not: null },
-      cpm: { not: null },
-      reviewSession: { userId, endedAt: null },
+      OR: [
+        { typedSessionId: null, reviewSession: { userId, endedAt: null } },
+        { typedSession: { userId, endedAt: null } },
+      ],
     },
-    select: {
-      id: true,
-      reviewSessionId: true,
-      grade: true,
-      errorCount: true,
-      elapsedMs: true,
-      cpm: true,
-      difficulty: true,
-      keystrokes: true,
-      userVerse: { select: PASSAGE },
-    },
+    select: { ...SUMMARY_REVIEW, keystrokes: true, userVerse: { select: PASSAGE } },
   });
-  if (!review || review.grade === null || review.cpm === null) {
+  if (!review || (review.grade === null && !review.firstCharacter)) {
     return null;
   }
   const keystrokes = parseKeystrokes(review.keystrokes);
@@ -200,36 +199,12 @@ async function savedSummary(userId: string, reviewId: number): Promise<SavedSumm
   if (!finished) {
     return null;
   }
-  const passage = review.userVerse;
-  const score: Score = {
-    grade: review.grade,
-    errorCount: review.errorCount ?? 0,
-    elapsedMs: review.elapsedMs ?? 0,
-    cpm: review.cpm,
-    difficulty: plannedDifficulty(review.difficulty),
-  };
-  const [global, latest] = await Promise.all([
-    prisma.userVerseReview.aggregate({
-      where: { userVerse: { userId } },
-      _avg: { cpm: true },
-    }),
-    prisma.userVerseReview.findFirst({
-      where: { userVerseId: passage.id, reviewedAt: { not: null } },
-      orderBy: [{ reviewedAt: 'desc' }, { id: 'desc' }],
-      select: { cpm: true },
-    }),
-  ]);
+  const summary = await reviewSummary(prisma, userId, review);
   return {
     reviewId: review.id,
-    sessionId: review.reviewSessionId,
-    verse: reviewSessionVerse(passage, review.id, score.difficulty),
+    verse: reviewSessionVerse(review.userVerse, review.id, summary.score.difficulty),
     typed: finished.typed,
-    summary: {
-      score,
-      wpm: toWpm(score.cpm),
-      globalCpm: global._avg.cpm ?? score.cpm,
-      translationCpm: latest?.cpm ?? score.cpm,
-    },
+    summary,
   };
 }
 
