@@ -4,7 +4,7 @@ This document is a reference for experience points and levels on the home page. 
 
 ## Current behavior
 
-`User.experience` is an integer column with a default of 0. No action writes it. No page reads it. `docs/`, the schema history, and the review actions contain no level table and no award rule.
+`User.experience` is an integer column with a default of 0. No action writes it. The profile headers read it. `docs/`, the schema history, and the review actions contain no level table and no award rule.
 
 The home page shows practiced verses, completed review sessions, the seven-day streak, and the year heatmap. It does not show a level or a point total.
 
@@ -34,7 +34,7 @@ The home page shows practiced verses, completed review sessions, the seven-day s
 
 ## Out of scope
 
-A level-up animation, an award history, a per-verse point total, leaderboards, and spending points are out of scope. Community is out of scope. The profile header shows a static level bar. That bar does not read `User.experience`. The bar in R5 still belongs on the home page.
+A level-up animation, an award history, a per-verse point total, leaderboards, and spending points are out of scope. Community is out of scope. `lib/experience.ts` exists, and the profile headers read `User.experience` through it. The award in R4 is not built, so the total stays 0. The bar in R5 still belongs on the home page.
 
 ## Decided
 

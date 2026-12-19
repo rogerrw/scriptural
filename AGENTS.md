@@ -56,7 +56,7 @@ The Stats pane count of completed review sessions counts rows with `endedAt` set
 
 ### Profile
 
-`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. A level bar on that header is a placeholder and does not read `experience`.
+`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. The level bar reads `User.experience` through `experienceLevel` in `lib/experience.ts`. Nothing writes that column yet, so every account is at level 1.
 
 **Edit** under that mark opens a file picker. A chosen image opens a crop, and the circle can be dragged over the picture. Saving writes a 192 pixel JPEG to `User.imageData` and sets `User.image` to `/api/profile-image?v=` plus the save time. A failed save shows an error toast. A successful save shows none.
 

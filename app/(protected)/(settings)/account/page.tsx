@@ -43,6 +43,7 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
       timezone: true,
       reviewLimit: true,
       image: true,
+      experience: true,
       lightTheme: true,
       darkTheme: true,
       viewMode: true,
@@ -67,6 +68,7 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
         username={profile.username}
         memberSince={profile.memberSince}
         image={account.image}
+        experience={account.experience}
       >
         {tab === 'stats' ? <AccountStats /> : null}
         {tab === 'settings' ? (
