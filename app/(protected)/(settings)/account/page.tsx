@@ -12,6 +12,7 @@ import {
 import { accountDarkTheme, accountLightTheme, accountViewMode } from '@/lib/theme';
 import prisma from '@/prisma';
 import AccountStats from './AccountStats';
+import FriendsPanel from './FriendsPanel';
 import Profile from './Profile';
 import SettingsPanel from './SettingsPanel';
 
@@ -71,6 +72,7 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
         experience={account.experience}
       >
         {tab === 'stats' ? <AccountStats /> : null}
+        {tab === 'friends' ? <FriendsPanel /> : null}
         {tab === 'settings' ? (
           <SettingsPanel
             section={section}

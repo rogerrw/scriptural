@@ -110,7 +110,7 @@ const Profile = ({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="stats">{tab === 'stats' ? children : null}</TabsContent>
-        <TabsContent value="friends" />
+        <TabsContent value="friends">{tab === 'friends' ? children : null}</TabsContent>
         <TabsContent value="settings">{tab === 'settings' ? children : null}</TabsContent>
       </Tabs>
     </div>
