@@ -4,7 +4,7 @@ This document is a reference for first-character mode. Open questions are not re
 
 ## Current behavior
 
-Every finished attempt is graded on the full passage. `recordAttempt` stores `cpm`, updates `highestScore`, `mostRecentScore`, and `nextReviewAt`, and the summary shows words per minute. No account setting selects a shorter required set. The verse typer document's out-of-scope list names first-letter hints, and no screen implements them.
+This document is built. The mode unlocks at level 10, and the visible label is **First letter mode**. Below that level the **Review** section shows the toggle disabled, the typer hides it, and the server refuses the attempt. The stored `grade` is null. One backspace removes the filled letters and the typed one.
 
 A word in the typer is a run of non-space characters. A space is accepted only when the expected character is a space.
 
