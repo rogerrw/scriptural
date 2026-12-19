@@ -6,6 +6,7 @@ import { Button } from '@/component-library/button';
 import { KeyboardIcon } from 'lucide-react';
 import { ScrollArea } from '@/component-library/scroll-area';
 import VerseCard from '@/component-library/verse-card';
+import type { VerseMastery } from '@/lib/progress';
 import AddVerseDialog from './AddVerseDialog';
 import DeleteVerseFromSetButton from './DeleteVerseFromSetButton';
 
@@ -16,9 +17,10 @@ type VerseSetWithVerses = Prisma.VerseSetGetPayload<{
 type VerseSetContentProps = {
   verseSetId: string;
   verseSet: VerseSetWithVerses;
+  mastery: Record<number, VerseMastery>;
 };
 
-const VerseSetContent = ({ verseSetId, verseSet }: VerseSetContentProps) => {
+const VerseSetContent = ({ verseSetId, verseSet, mastery }: VerseSetContentProps) => {
   return (
     <div className="fadein flex h-full min-h-0 flex-col gap-8 overflow-hidden py-4">
       <h1 className="break-words text-3xl font-bold">{verseSet.name}</h1>
@@ -41,6 +43,7 @@ const VerseSetContent = ({ verseSetId, verseSet }: VerseSetContentProps) => {
               chapterNumber={verse.userVerse.chapter}
               verseNumber={verse.userVerse.startingVerse}
               translation={verse.userVerse.translation}
+              mastery={mastery[verse.userVerse.id]}
               reviewHref={`/review?setId=${verseSetId}&startId=${verse.userVerse.id}`}
               actions={<DeleteVerseFromSetButton verseSetVerseId={verse.id} />}
             />

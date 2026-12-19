@@ -6,8 +6,15 @@ import { UserVerse } from '@prisma/client';
 import { Button } from '@/component-library/button';
 import { ScrollArea } from '@/component-library/scroll-area';
 import VerseCard from '@/component-library/verse-card';
+import type { VerseMastery } from '@/lib/progress';
 
-const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
+const AllVersesContent = ({
+  verses,
+  mastery,
+}: {
+  verses: UserVerse[];
+  mastery: Record<number, VerseMastery>;
+}) => {
   return (
     <div className="fadein flex h-full min-h-0 flex-col gap-8 overflow-hidden py-4">
       <h1 className="text-3xl font-bold">All verses</h1>
@@ -29,6 +36,7 @@ const AllVersesContent = ({ verses }: { verses: UserVerse[] }) => {
               chapterNumber={verse.chapter}
               verseNumber={verse.startingVerse}
               translation={verse.translation}
+              mastery={mastery[verse.id]}
             />
           ))}
         </div>
