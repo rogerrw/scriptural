@@ -3,15 +3,24 @@
 import { useState } from 'react';
 
 import { profileImageUrl, profileInitial } from '@/lib/profile';
+import type { CosmeticValue } from '@/lib/unlocks';
 import { cn } from '@/lib/utils';
+
+const FRAME_CLASS: Record<CosmeticValue<'profileFrame'>, string> = {
+  none: 'ring-1 ring-border',
+  gold: 'border-4 border-amber-400',
+  olive: 'border-4 border-lime-700 dark:border-lime-600',
+};
 
 const ProfileMark = ({
   name,
   image,
+  frame = 'none',
   className,
 }: {
   name: string;
   image: string | null;
+  frame?: CosmeticValue<'profileFrame'>;
   className?: string;
 }) => {
   const src = profileImageUrl(image);
@@ -21,7 +30,8 @@ const ProfileMark = ({
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-medium text-muted-foreground ring-1 ring-border',
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-medium text-muted-foreground',
+        FRAME_CLASS[frame],
         className,
       )}
     >

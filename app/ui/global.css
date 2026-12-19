@@ -33,6 +33,7 @@ input[type='number']::-webkit-outer-spin-button {
     --card-foreground: 28 18% 15%;
     --popover: 40 33% 97%;
     --popover-foreground: 28 18% 15%;
+    --typer: 40 33% 97%;
     --primary: 11 70% 39%;
     --primary-foreground: 38 30% 96%;
     --secondary: 36 20% 88%;
@@ -69,6 +70,7 @@ input[type='number']::-webkit-outer-spin-button {
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
+    --typer: 221 39% 11%;
     --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
@@ -97,6 +99,57 @@ input[type='number']::-webkit-outer-spin-button {
     --heatmap-3: #26a641;
     --heatmap-4: #39d353;
   }
+  /* Unlocked themes. Each one only changes the colors it needs to. */
+  html[data-light-theme='galilee']:not(.dark) {
+    --background: 200 38% 95%;
+    --foreground: 212 38% 16%;
+    --card: 200 34% 91%;
+    --card-foreground: 212 38% 16%;
+    --popover: 200 45% 98%;
+    --popover-foreground: 212 38% 16%;
+    --typer: 200 45% 98%;
+    --primary: 204 78% 30%;
+    --primary-foreground: 200 40% 97%;
+    --secondary: 202 28% 86%;
+    --secondary-foreground: 212 38% 18%;
+    --muted: 202 26% 88%;
+    --muted-foreground: 210 18% 38%;
+    --accent: 202 30% 84%;
+    --accent-foreground: 212 38% 16%;
+    --border: 204 22% 80%;
+    --input: 204 22% 74%;
+    --ring: 204 78% 30%;
+    --heatmap-0: hsl(204 20% 86%);
+    --heatmap-1: hsl(202 48% 74%);
+    --heatmap-2: hsl(203 56% 56%);
+    --heatmap-3: hsl(204 70% 38%);
+    --heatmap-4: hsl(206 80% 24%);
+  }
+  .dark[data-dark-theme='gethsemane'] {
+    --background: 100 18% 7%;
+    --foreground: 60 24% 92%;
+    --card: 98 16% 11%;
+    --card-foreground: 60 24% 92%;
+    --popover: 100 18% 9%;
+    --popover-foreground: 60 24% 92%;
+    --typer: 98 15% 13%;
+    --primary: 68 42% 66%;
+    --primary-foreground: 100 24% 9%;
+    --secondary: 96 13% 18%;
+    --secondary-foreground: 60 24% 92%;
+    --muted: 96 13% 18%;
+    --muted-foreground: 76 12% 64%;
+    --accent: 94 14% 21%;
+    --accent-foreground: 60 24% 92%;
+    --border: 96 12% 20%;
+    --input: 96 12% 24%;
+    --ring: 68 42% 66%;
+    --heatmap-0: hsl(96 12% 18%);
+    --heatmap-1: hsl(84 26% 28%);
+    --heatmap-2: hsl(78 32% 40%);
+    --heatmap-3: hsl(72 38% 53%);
+    --heatmap-4: hsl(66 52% 70%);
+  }
 }
 
 @keyframes caret-blink {
@@ -114,7 +167,47 @@ input[type='number']::-webkit-outer-spin-button {
   animation: caret-blink 1s step-end infinite;
 }
 
+/* Completion effects play once when a verse is graded. */
+@keyframes finish-glow {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+  }
+  35% {
+    box-shadow: 0 0 40px 6px hsl(var(--primary) / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+  }
+}
+
+@keyframes finish-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(-3.5rem) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(-6.5rem) scale(0.3);
+  }
+}
+
+.finish-glow {
+  animation: finish-glow 1.4s ease-out 1;
+}
+
+.finish-spark {
+  animation: finish-spark 0.9s ease-out 1 forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .finish-glow {
+    animation: none;
+  }
+
+  .finish-spark {
+    display: none;
+  }
+
   .animate-caret-blink {
     animation: none;
   }

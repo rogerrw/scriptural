@@ -3,6 +3,8 @@
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { DARK_THEME_IDS, LIGHT_THEME_IDS, VIEW_MODES } from '@/lib/theme';
+import { experienceLevel } from '@/lib/experience';
+import { themeLevel } from '@/lib/unlocks';
 import prisma from '@/prisma';
 
 const LightThemeSchema = z.enum(LIGHT_THEME_IDS);
@@ -56,6 +58,17 @@ export async function updateAppearance(input: {
     data.viewMode === undefined
   ) {
     return { error: 'Choose a theme.' };
+  }
+
+  const needed = Math.max(themeLevel(data.lightTheme ?? ''), themeLevel(data.darkTheme ?? ''));
+  if (needed > 1) {
+    const account = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { experience: true },
+    });
+    if (experienceLevel(account?.experience ?? 0).level < needed) {
+      return { error: `Unlocks at level ${needed}.` };
+    }
   }
 
   await prisma.user.update({

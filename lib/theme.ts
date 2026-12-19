@@ -2,19 +2,23 @@ export const VIEW_MODES = ['light', 'dark'] as const;
 
 export type ViewMode = (typeof VIEW_MODES)[number];
 
-export const LIGHT_THEME_IDS = ['sumi-e'] as const;
+export const LIGHT_THEME_IDS = ['sumi-e', 'galilee'] as const;
 
 export type LightThemeId = (typeof LIGHT_THEME_IDS)[number];
 
-export const DARK_THEME_IDS = ['dark'] as const;
+export const DARK_THEME_IDS = ['dark', 'gethsemane'] as const;
 
 export type DarkThemeId = (typeof DARK_THEME_IDS)[number];
 
 export const LIGHT_THEME_OPTIONS: readonly { readonly id: LightThemeId; readonly label: string }[] =
-  [{ id: 'sumi-e', label: 'Sumi-e' }];
+  [
+    { id: 'sumi-e', label: 'Sumi-e' },
+    { id: 'galilee', label: 'Galilee' },
+  ];
 
 export const DARK_THEME_OPTIONS: readonly { readonly id: DarkThemeId; readonly label: string }[] = [
   { id: 'dark', label: 'Dark' },
+  { id: 'gethsemane', label: 'Gethsemane' },
 ];
 
 export function isViewMode(stored: string): stored is ViewMode {

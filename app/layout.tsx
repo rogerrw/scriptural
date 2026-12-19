@@ -16,13 +16,14 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   const viewMode = accountViewMode(session?.user?.viewMode ?? null);
-  const activeTheme =
-    viewMode === 'light'
-      ? accountLightTheme(session?.user?.lightTheme ?? null)
-      : accountDarkTheme(session?.user?.darkTheme ?? null);
-  const markers = themeMarkers(activeTheme === 'sumi-e' ? 'light' : 'dark');
+  const markers = themeMarkers(viewMode);
   return (
-    <html lang="en" className={markers.darkClass ? 'dark' : undefined}>
+    <html
+      lang="en"
+      className={markers.darkClass ? 'dark' : undefined}
+      data-light-theme={accountLightTheme(session?.user?.lightTheme ?? null)}
+      data-dark-theme={accountDarkTheme(session?.user?.darkTheme ?? null)}
+    >
       <body data-mode={markers.dataMode} className="font-mono antialiased">
         <SessionProvider session={session}>
           <div

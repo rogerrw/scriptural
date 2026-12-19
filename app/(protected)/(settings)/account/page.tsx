@@ -10,6 +10,9 @@ import {
   SETTINGS_SECTION_COOKIE,
 } from '@/lib/settingsSection';
 import { accountDarkTheme, accountLightTheme, accountViewMode } from '@/lib/theme';
+import { achievementById } from '@/lib/achievements';
+import { experienceLevel } from '@/lib/experience';
+import { accountCosmetics } from '@/lib/unlocks';
 import prisma from '@/prisma';
 import AccountStats from './AccountStats';
 import Profile from './Profile';
@@ -47,12 +50,21 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
       darkTheme: true,
       viewMode: true,
       punctuationRequired: true,
+      experience: true,
+      firstCharacter: true,
+      caretStyle: true,
+      typingFont: true,
+      completionEffect: true,
+      profileFrame: true,
+      title: true,
+      achievements: { select: { achievementId: true } },
     },
   });
   if (!account) {
     throw new Error('Account settings rendered without an account');
   }
 
+  const cosmetics = accountCosmetics(account);
   const profile = publicProfile(account);
   const tab = requestedTab ?? rememberedTab ?? 'settings';
   const section = requestedSection ?? rememberedSection ?? 'account';
@@ -67,6 +79,9 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
         username={profile.username}
         memberSince={profile.memberSince}
         image={account.image}
+        experience={account.experience}
+        title={achievementById(account.title)?.name ?? null}
+        frame={cosmetics.profileFrame}
       >
         {tab === 'stats' ? <AccountStats /> : null}
         {tab === 'settings' ? (
@@ -79,6 +94,11 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
             lightTheme={accountLightTheme(account.lightTheme)}
             darkTheme={accountDarkTheme(account.darkTheme)}
             viewMode={accountViewMode(account.viewMode)}
+            level={experienceLevel(account.experience).level}
+            firstCharacter={account.firstCharacter}
+            cosmetics={cosmetics}
+            title={account.title}
+            achievements={account.achievements.map(({ achievementId }) => achievementId)}
           />
         ) : null}
       </Profile>
