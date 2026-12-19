@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reviewStreakQuery, type CompletedReview } from './review-streak.ts';
+import { activeStreak, reviewStreakQuery, type CompletedReview } from './review-streak.ts';
 
 const NOON_PACIFIC = new Date('2026-11-16T20:00:00.000Z');
 
@@ -46,7 +46,7 @@ test('the last seven local days end today, oldest first', () => {
     days.every((day) => day.completed),
     false,
   );
-  assert.equal(query.start.toISOString(), '2026-11-08T00:00:00.000Z');
+  assert.equal(query.start.getTime(), 0);
   assert.equal(query.end.toISOString(), '2026-11-18T00:00:00.000Z');
 });
 
@@ -116,4 +116,54 @@ test('the same instant lands on different local days either side of the date lin
   const honolulu = reviewStreakQuery('Pacific/Honolulu', now).build([instant]);
   assert.equal(honolulu.days.find((day) => day.date === '2026-03-01')?.completed, true);
   assert.equal(honolulu.days.find((day) => day.date === '2026-03-02')?.completed, false);
+});
+
+function run(first: string, length: number): string[] {
+  return Array.from({ length }, (_, offset) => {
+    const date = new Date(`${first}T00:00:00.000Z`);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+test('an unfinished today keeps the run that ended yesterday', () => {
+  assert.equal(activeStreak(run('2026-11-01', 3), '2026-11-04').count, 3);
+  assert.equal(activeStreak(run('2026-11-01', 4), '2026-11-04').count, 4);
+});
+
+test('a missed day with no freeze ends the run', () => {
+  const streak = activeStreak([...run('2026-11-01', 3), '2026-11-05'], '2026-11-05');
+  assert.equal(streak.count, 1);
+  assert.equal(streak.longest, 3);
+  assert.equal(activeStreak(run('2026-11-01', 3), '2026-11-06').count, 0);
+  assert.equal(activeStreak([], '2026-11-06').count, 0);
+});
+
+test('seven days earn a freeze, and a missed day spends it without adding a day', () => {
+  assert.equal(activeStreak(run('2026-11-01', 6), '2026-11-06').freezes, 0);
+  assert.equal(activeStreak(run('2026-11-01', 7), '2026-11-07').freezes, 1);
+  const streak = activeStreak([...run('2026-11-01', 7), '2026-11-09'], '2026-11-09');
+  assert.equal(streak.count, 8);
+  assert.equal(streak.freezes, 0);
+  assert.deepEqual([...streak.frozen], ['2026-11-08']);
+});
+
+test('no more than two freezes are held, and a third missed day ends the run', () => {
+  const days = run('2026-11-01', 28);
+  assert.equal(activeStreak(days, '2026-11-28').freezes, 2);
+  assert.equal(activeStreak(days, '2026-12-01').count, 28);
+  assert.equal(activeStreak(days, '2026-12-02').count, 0);
+});
+
+test('the seven days say which were frozen and that today is still open', () => {
+  const sessions = run('2026-11-07', 7).map((date) => finished(true, `${date}T20:00:00.000Z`));
+  const { days, count } = reviewStreakQuery(
+    'America/Los_Angeles',
+    new Date('2026-11-15T20:00:00.000Z'),
+  ).build(sessions);
+  assert.equal(count, 7);
+  assert.deepEqual(
+    days.map((day) => day.state),
+    ['done', 'done', 'done', 'done', 'done', 'frozen', 'today'],
+  );
 });
