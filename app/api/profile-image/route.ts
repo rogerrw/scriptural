@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { auth } from '@/auth';
-import prisma from '@/prisma';
+import { profileImageResponse } from './image';
 
 export async function GET() {
   const session = await auth();
@@ -10,18 +10,5 @@ export async function GET() {
     return new NextResponse(null, { status: 401 });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { imageData: true },
-  });
-  if (!user?.imageData || user.imageData.byteLength === 0) {
-    return new NextResponse(null, { status: 404 });
-  }
-
-  return new NextResponse(Buffer.from(user.imageData), {
-    headers: {
-      'Content-Type': 'image/jpeg',
-      'Cache-Control': 'private, max-age=31536000, immutable',
-    },
-  });
+  return profileImageResponse(userId);
 }

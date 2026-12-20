@@ -45,6 +45,17 @@ const PrivacyPage = () => {
       </section>
 
       <section>
+        <h2>What Other People Can See</h2>
+        <p>
+          Anyone signed in to Scriptural can find you by username and view your profile. It shows
+          your username, picture, the month you joined, level and experience, number of friends,
+          practice counts, seven-day streak, and the number of verses you reviewed each day over the
+          past year. It does not show your email address, your settings, or which verses you
+          practice.
+        </p>
+      </section>
+
+      <section>
         <h2>Data Protection</h2>
         <p>
           We implement industry-standard security measures to protect your personal information:

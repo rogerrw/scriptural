@@ -60,13 +60,25 @@ Verse and verse set reads and writes take the user id from `auth()`, never from 
 
 ### Profile
 
-`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. A level bar on that header is a placeholder and does not read `experience`.
+`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. The level bar reads `User.experience` through `experienceLevel` in `lib/experience.ts`. Nothing writes that column yet, so every account is at level 1.
 
 **Edit** under that mark opens a file picker. A chosen image opens a crop, and the circle can be dragged over the picture. Saving writes a 192 pixel JPEG to `User.imageData` and sets `User.image` to `/api/profile-image?v=` plus the save time. A failed save shows an error toast. A successful save shows none.
 
 Opening `/account` without a tab restores the last tab. Stats returns to `/account?tab=stats`. Friends returns to `/account?tab=friends`. Settings returns to `/account?tab=settings&section=` plus the last pane, Account, Review, Appearance, or Notifications. Choosing a tab writes the `account-tab` cookie. Choosing a pane also writes the `settings-section` cookie.
 
 The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts, the seven-day streak, and the year heatmap are on the Stats pane. From `md` up that pane is centered and matches the settings width. Below `md` the year heatmap scrolls inside the pane, and the pane stays within the screen. `/` shows nothing. Below `md` that route is the Global tab, with a trophy icon.
+
+### Friends
+
+`/users/[id]` shows another person's profile to anyone signed in. Your own id redirects to `/account`. An unknown or unverified user is a 404. `loadMemberProfile` in `lib/publicProfile.ts` builds the result field by field: username, member since, picture, experience, friend count, practice counts, seven-day streak, and year heatmap. Email, settings, timezone, verse names, and scores never leave it. Dates use the profile owner's timezone. `loadReviewYear` serves only the session user.
+
+`User.image` for an upload is a path that serves the session user's own picture. `memberImageUrl` turns it into `/api/profile-image/[userId]` wherever another person sees it.
+
+`lib/friendship.ts` owns every write to `Friendship`. One pair of people is one row, held by the unique `pairKey`. Adding someone who has asked you accepts their request. Only the recipient can accept or ignore, and only the sender can cancel. Removing a friend is not available.
+
+An ignore is never shown to the sender, who still sees **Request sent**. Canceling a pending request deletes the row. Canceling an ignored one sets `canceledAt` and keeps the ignore, so sending again does not notify the recipient. Sent requests sort by `createdAt`, because an ignore moves `updatedAt`.
+
+The header bell has no table of its own. A notification is a pending request to the session user, from `GET /api/notifications`. The dot stays until every request is answered. The list reloads on a page change, on window focus, when the popover opens, and after a friend action on the page. Username search needs 2 characters, returns at most 10 verified users, and does not match email.
 
 ### Sign-in
 

@@ -31,8 +31,28 @@ model User {
   userVerses     UserVerse[]
   verseSets      VerseSet[]
   reviewSessions ReviewSession[]
+  sentFriendships     Friendship[] @relation("FriendshipRequester")
+  receivedFriendships Friendship[] @relation("FriendshipRecipient")
 
   @@map("users")
+}
+
+// One row per pair of people. lib/friendship.ts owns every write.
+model Friendship {
+  id          String           @id @default(cuid())
+  pairKey     String           @unique @map("pair_key") // both user ids, sorted and joined
+  requesterId String           @map("requester_id")
+  recipientId String           @map("recipient_id")
+  status      FriendshipStatus @default(PENDING)
+  canceledAt  DateTime?        @map("canceled_at") // set only on an ignored request its sender withdrew
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  recipient   User             @relation("FriendshipRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([requesterId, status])
+  @@index([recipientId, status])
+  @@map("friendships")
 }
 
 model Account {
@@ -188,6 +208,12 @@ model BibleVerse {
 enum Testament {
   OT
   NT
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  IGNORED
 }
 
 enum UserRole {

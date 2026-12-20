@@ -14,7 +14,7 @@ export function profileInitial(name: string | null | undefined): string {
   return first.toUpperCase();
 }
 
-const STORED_PROFILE_IMAGE = /^\/api\/profile-image\?v=\d{1,16}$/;
+const STORED_PROFILE_IMAGE = /^\/api\/profile-image(\/[\w-]+)?\?v=\d{1,16}$/;
 
 export function profileImagePath(version: number): string {
   if (!Number.isSafeInteger(version) || version < 0) {
@@ -46,6 +46,14 @@ export function profileImageUrl(image: string | null | undefined): string | null
   } catch {
     return null;
   }
+}
+
+// A stored upload path serves the signed-in person's own picture, so name the owner in it.
+export function memberImageUrl(userId: string, image: string | null | undefined): string | null {
+  const url = profileImageUrl(image);
+  return url?.startsWith('/api/profile-image?')
+    ? url.replace('/api/profile-image?', `/api/profile-image/${encodeURIComponent(userId)}?`)
+    : url;
 }
 
 export function publicProfile(account: {

@@ -121,11 +121,9 @@ export function DesktopDailyReview() {
   );
 }
 
-export function DesktopHeaderActions({ name, image }: { name: string; image: string | null }) {
-  const [, startTransition] = useTransition();
-
+export function DesktopNavLinks() {
   return (
-    <div className="z-10 ml-auto hidden items-center gap-2 md:flex">
+    <div className="hidden items-center md:flex lg:gap-2">
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -156,6 +154,15 @@ export function DesktopHeaderActions({ name, image }: { name: string; image: str
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
+    </div>
+  );
+}
+
+export function DesktopAccountMenu({ name, image }: { name: string; image: string | null }) {
+  const [, startTransition] = useTransition();
+
+  return (
+    <div className="hidden md:block">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

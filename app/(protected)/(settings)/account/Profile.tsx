@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { BarChart3Icon, SlidersHorizontalIcon, UsersIcon } from 'lucide-react';
 
 import ProfileMark from '@/component-library/profile-mark';
-import { Progress } from '@/component-library/progress';
+import ProfileSummary from '@/component-library/profile-summary';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/component-library/tabs';
 import {
   accountTabHref,
@@ -15,10 +15,6 @@ import {
 } from '@/lib/settingsSection';
 import ProfileImageEditor from './ProfileImageEditor';
 import type { SettingsSection } from './SettingsPanel';
-
-const PLACEHOLDER_LEVEL = 1;
-const PLACEHOLDER_EXPERIENCE = 0;
-const PLACEHOLDER_NEXT_LEVEL = 100;
 
 export type ProfileTab = 'settings' | 'stats' | 'friends';
 
@@ -33,6 +29,7 @@ const Profile = ({
   username,
   memberSince,
   image,
+  experience,
   children,
 }: {
   tab: ProfileTab;
@@ -42,6 +39,7 @@ const Profile = ({
   username: string;
   memberSince: string;
   image: string | null;
+  experience: number;
   children: ReactNode;
 }) => {
   const router = useRouter();
@@ -81,33 +79,21 @@ const Profile = ({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-8">
-      <div className="flex w-full items-center gap-4 md:mx-auto md:max-w-2xl md:gap-8">
-        <div className="flex shrink-0 flex-col items-center">
-          <ProfileMark
-            name={username}
-            image={shownImage}
-            className="size-20 text-2xl md:size-24 md:text-3xl"
-          />
-          <ProfileImageEditor onSaved={setShownImage} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div>
-            <h1 className="whitespace-pre-wrap text-xl font-semibold">{username}</h1>
-            <p className="text-sm text-muted-foreground">Member since {memberSince}</p>
-          </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-sm">Level {PLACEHOLDER_LEVEL}</p>
-            <Progress
-              value={(PLACEHOLDER_EXPERIENCE / PLACEHOLDER_NEXT_LEVEL) * 100}
-              aria-label={`Level ${PLACEHOLDER_LEVEL}, ${PLACEHOLDER_EXPERIENCE} of ${PLACEHOLDER_NEXT_LEVEL} experience`}
+      <ProfileSummary
+        username={username}
+        memberSince={memberSince}
+        experience={experience}
+        mark={
+          <>
+            <ProfileMark
+              name={username}
+              image={shownImage}
+              className="size-20 text-2xl md:size-24 md:text-3xl"
             />
-            <p className="text-xs text-muted-foreground">
-              {PLACEHOLDER_EXPERIENCE} / {PLACEHOLDER_NEXT_LEVEL} XP to level{' '}
-              {PLACEHOLDER_LEVEL + 1}
-            </p>
-          </div>
-        </div>
-      </div>
+            <ProfileImageEditor onSaved={setShownImage} />
+          </>
+        }
+      />
       <Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
         <TabsList className="grid h-16 w-full grid-cols-3 md:mx-auto md:h-11 md:max-w-2xl">
           <TabsTrigger value="stats" className={tabTriggerClass}>
@@ -124,7 +110,7 @@ const Profile = ({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="stats">{tab === 'stats' ? children : null}</TabsContent>
-        <TabsContent value="friends" />
+        <TabsContent value="friends">{tab === 'friends' ? children : null}</TabsContent>
         <TabsContent value="settings">{tab === 'settings' ? children : null}</TabsContent>
       </Tabs>
     </div>
