@@ -54,6 +54,10 @@ Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from p
 
 The Stats pane count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
 
+### Verse ownership
+
+Verse and verse set reads and writes take the user id from `auth()`, never from an argument. Another person's set and a missing set both return "Verse set not found". `addVerseToSet` checks the set's owner before it saves the verse, and a repeated add returns "Already in this set". `insertVerseSetVerse` in `lib/verseSets.ts` locks the set row, because `VerseSetVerse` has no unique key. `fetchVerse` and `/api/fetch_verse` return "Unauthorized" without a session.
+
 ### Profile
 
 `publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. A level bar on that header is a placeholder and does not read `experience`.

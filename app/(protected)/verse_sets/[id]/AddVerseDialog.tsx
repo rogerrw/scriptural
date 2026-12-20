@@ -98,6 +98,11 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
           setLookupError({ key, message: 'This verse does not exist in the Bible.' });
           return;
         }
+        if ('error' in data) {
+          setFetchedVerse(undefined);
+          setLookupError({ key, message: data.error });
+          return;
+        }
         setFetchedVerse(data);
         setLookupError(undefined);
       })
@@ -211,7 +216,7 @@ const AddVerseDialog = ({ verseSetId }: AddVerseDialogProps) => {
           <Button type="button" variant="ghost" onClick={() => toggleDialog(false)}>
             Cancel
           </Button>
-          <Button disabled={!shownVerse} onClick={handleSubmit}>
+          <Button disabled={!shownVerse || isPending} onClick={handleSubmit}>
             Add Verse
           </Button>
         </DialogFooter>
