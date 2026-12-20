@@ -38,6 +38,10 @@ export async function fetchOrCreateUserVerse(params: z.infer<typeof FetchOrCreat
     };
   }
 
+  if ('error' in verseText) {
+    return { error: verseText.error };
+  }
+
   const userVerse = await prisma.userVerse.findFirst({
     where: {
       userId: user.id,

@@ -14,7 +14,7 @@ const VerseSetsLayout = async ({ children }: { children: React.ReactNode }) => {
     return <div>Loading...</div>;
   }
 
-  const verseSets = await fetchVerseSets(userId);
+  const verseSets = await fetchVerseSets();
 
   return (
     <div className="fadein flex h-full min-h-0 flex-col gap-10 overflow-hidden md:flex-row md:justify-center">

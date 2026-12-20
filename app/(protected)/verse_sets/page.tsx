@@ -11,7 +11,7 @@ const VerseSetsPage = async () => {
     return <div>Loading...</div>;
   }
 
-  const verses = await fetchUserVerses(userId);
+  const verses = await fetchUserVerses();
 
   return <AllVersesContent verses={verses} />;
 };

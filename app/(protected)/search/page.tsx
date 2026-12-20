@@ -48,6 +48,11 @@ const SearchPage = () => {
           setLookupError({ key, message: 'This verse does not exist in the Bible.' });
           return;
         }
+        if ('error' in data) {
+          setFetchedVerse(undefined);
+          setLookupError({ key, message: data.error });
+          return;
+        }
         setFetchedVerse(data);
         setLookupError(undefined);
       })

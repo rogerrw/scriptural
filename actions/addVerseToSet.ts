@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/prisma';
 import { z } from 'zod';
 import { auth } from '@/auth';
+import { insertVerseSetVerse, ownsVerseSet, VERSE_SET_NOT_FOUND } from '@/lib/verseSets';
 import { fetchOrCreateUserVerse } from './fetchOrCreateUserVerse';
 const AddVerseSchema = z.object({
   verseSetId: z.string(),
@@ -13,14 +14,19 @@ const AddVerseSchema = z.object({
 });
 
 export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
-  const session = await auth();
-  if (!session) {
+  const userId = (await auth())?.user?.id;
+  if (!userId) {
     return {
       error: 'Unauthorized',
     };
   }
   try {
     const { verseSetId, book, chapter, startingVerse, translation } = AddVerseSchema.parse(params);
+    // Checked before the verse is saved, so a rejected add leaves nothing behind.
+    if (!(await ownsVerseSet(prisma, userId, verseSetId))) {
+      return { error: VERSE_SET_NOT_FOUND };
+    }
+
     const userVerse = await fetchOrCreateUserVerse({
       book,
       chapter,
@@ -32,21 +38,15 @@ export async function addVerseToSet(params: z.infer<typeof AddVerseSchema>) {
         error: userVerse.error,
       };
     }
-    const verseSet = await prisma.verseSet.findUnique({
-      where: {
-        id: verseSetId,
-      },
-    });
-    if (!verseSet) {
-      return { error: 'Verse set not found' };
-    }
 
-    await prisma.verseSetVerse.create({
-      data: {
-        verseSetId,
-        userVerseId: userVerse.id,
-      },
+    const added = await insertVerseSetVerse(prisma, {
+      userId,
+      verseSetId,
+      userVerseId: userVerse.id,
     });
+    if ('error' in added) {
+      return { error: added.error };
+    }
 
     revalidatePath(`/verse_sets/${verseSetId}`);
 
