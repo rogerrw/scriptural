@@ -26,7 +26,6 @@ function heatStyle(level: number) {
 
 export function ReviewYearHeatmap({ timeZone }: { readonly timeZone: string }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const viewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,6 +45,22 @@ export function ReviewYearHeatmap({ timeZone }: { readonly timeZone: string }) {
     };
   }, [timeZone]);
 
+  if (load.status === 'loading') {
+    return <div className="h-[140px]" aria-busy="true" />;
+  }
+
+  if (load.status === 'failed') {
+    return (
+      <div className="h-[140px] text-xs text-muted-foreground">Could not load the past year.</div>
+    );
+  }
+
+  return <ReviewYearGrid year={load.year} />;
+}
+
+export function ReviewYearGrid({ year }: { readonly year: ReviewYear }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
@@ -60,19 +75,8 @@ export function ReviewYearHeatmap({ timeZone }: { readonly timeZone: string }) {
     };
     pinToRecent();
     return () => cancelAnimationFrame(frame);
-  }, [load]);
+  }, [year]);
 
-  if (load.status === 'loading') {
-    return <div className="h-[140px]" aria-busy="true" />;
-  }
-
-  if (load.status === 'failed') {
-    return (
-      <div className="h-[140px] text-xs text-muted-foreground">Could not load the past year.</div>
-    );
-  }
-
-  const { year } = load;
   const weeks = year.weeks.length;
   const gridWidth = weeks * SQUARE + Math.max(0, weeks - 1) * GAP;
 

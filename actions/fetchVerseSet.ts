@@ -1,28 +1,11 @@
 'use server';
 
+import { auth } from '@/auth';
+import { findOwnedVerseSet, VERSE_SET_NOT_FOUND } from '@/lib/verseSets';
 import prisma from '@/prisma';
 
 export async function fetchVerseSet(id: string) {
-  const verseSet = await prisma.verseSet.findUnique({
-    where: {
-      id,
-    },
-    include: {
-      verses: {
-        orderBy: { id: 'asc' },
-        include: {
-          userVerse: true,
-        },
-      },
-    },
-  });
-  if (!verseSet) {
-    return {
-      error: 'Verse set not found',
-    };
-  }
-
-  return {
-    ...verseSet,
-  };
+  const userId = (await auth())?.user?.id;
+  const verseSet = userId ? await findOwnedVerseSet(prisma, userId, id) : null;
+  return verseSet ?? { error: VERSE_SET_NOT_FOUND };
 }

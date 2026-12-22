@@ -14,7 +14,7 @@ const VerseSetsPage = async () => {
   }
 
   const [verses, mastery] = await Promise.all([
-    fetchUserVerses(userId),
+    fetchUserVerses(),
     loadVerseMastery(prisma, userId, new Date()),
   ]);
 

@@ -15,6 +15,7 @@ import { experienceLevel } from '@/lib/experience';
 import { accountCosmetics } from '@/lib/unlocks';
 import prisma from '@/prisma';
 import AccountStats from './AccountStats';
+import FriendsPanel from './FriendsPanel';
 import Profile from './Profile';
 import SettingsPanel from './SettingsPanel';
 
@@ -46,11 +47,11 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
       timezone: true,
       reviewLimit: true,
       image: true,
+      experience: true,
       lightTheme: true,
       darkTheme: true,
       viewMode: true,
       punctuationRequired: true,
-      experience: true,
       firstCharacter: true,
       caretStyle: true,
       typingFont: true,
@@ -84,6 +85,7 @@ const AccountPage = async ({ searchParams }: { searchParams: Promise<SearchParam
         frame={cosmetics.profileFrame}
       >
         {tab === 'stats' ? <AccountStats /> : null}
+        {tab === 'friends' ? <FriendsPanel /> : null}
         {tab === 'settings' ? (
           <SettingsPanel
             section={section}

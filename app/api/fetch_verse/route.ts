@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
 import prisma from '@/prisma';
 import { findBibleVerse, findBibleVerseTranslations } from '@/lib/bibleVerse';
 
 async function handler(req: NextRequest) {
+  if (!(await auth())?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const searchParams = req.nextUrl.searchParams;
   const book = searchParams.get('book');
   const chapter = Number(searchParams.get('chapter'));
