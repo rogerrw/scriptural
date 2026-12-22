@@ -12,7 +12,10 @@ type AttemptFields = {
   rejectedWord: RejectedWord | null;
 };
 
-export type ApplyOptions = { readonly fillPunctuation: boolean };
+export type ApplyOptions = {
+  readonly fillPunctuation: boolean;
+  readonly firstCharacter?: boolean;
+};
 
 export type WordToken = {
   readonly kind: 'word';
@@ -146,16 +149,62 @@ function insertChar(attempt: TypingAttempt, char: string, t: number): Attempt {
   };
 }
 
-export function fillPendingPunctuation(attempt: Attempt, t: number): Attempt {
+// First letter mode: the first letter or digit of each word, the first one after
+// a hyphen-minus inside a word, and every space.
+export function isRequiredFirstCharacter(verseText: string, index: number): boolean {
+  const char = verseText[index];
+  if (char === undefined) {
+    return false;
+  }
+  if (char === ' ') {
+    return true;
+  }
+  if (isPunctuation(char)) {
+    return false;
+  }
+  for (let before = index - 1; before >= 0; before -= 1) {
+    const previous = verseText[before];
+    if (previous === ' ' || previous === '-') {
+      return true;
+    }
+    if (!isPunctuation(previous)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isFilled(verseText: string, index: number, options: ApplyOptions): boolean {
+  if (options.firstCharacter) {
+    return !isRequiredFirstCharacter(verseText, index);
+  }
+  return options.fillPunctuation && isPunctuation(verseText[index]);
+}
+
+// How many characters one backspace removes in first letter mode: the filled
+// tail of the word and the character the person typed.
+export function firstCharacterDeletes(verseText: string, typedLength: number): number {
+  let index = typedLength - 1;
+  while (index > 0 && !isRequiredFirstCharacter(verseText, index)) {
+    index -= 1;
+  }
+  return typedLength - Math.max(0, index);
+}
+
+export function fillPending(attempt: Attempt, t: number, options: ApplyOptions): Attempt {
   let current = attempt;
   while (current.status === 'typing') {
-    const expected = current.verseText[current.typed.length];
-    if (expected === undefined || !isPunctuation(expected)) {
+    const index = current.typed.length;
+    if (index >= current.verseText.length || !isFilled(current.verseText, index, options)) {
       return current;
     }
-    current = insertChar(current, expected, t);
+    current = insertChar(current, current.verseText[index], t);
   }
   return current;
+}
+
+export function fillPendingPunctuation(attempt: Attempt, t: number): Attempt {
+  return fillPending(attempt, t, { fillPunctuation: true });
 }
 
 // The on-screen letters already treat case as the same character.
@@ -196,9 +245,10 @@ export function applyKeystroke(
     return attempt;
   }
 
+  const fills = options.fillPunctuation || options.firstCharacter === true;
   let current: TypingAttempt = attempt;
-  if (options.fillPunctuation) {
-    const filled = fillPendingPunctuation(current, keystroke.t);
+  if (fills) {
+    const filled = fillPending(current, keystroke.t, options);
     if (filled.status === 'finished') {
       return filled;
     }
@@ -217,10 +267,10 @@ export function applyKeystroke(
   }
 
   const inserted = insertChar(current, keystroke.char, keystroke.t);
-  if (!options.fillPunctuation || inserted.status === 'finished') {
+  if (!fills || inserted.status === 'finished') {
     return inserted;
   }
-  return fillPendingPunctuation(inserted, keystroke.t);
+  return fillPending(inserted, keystroke.t, options);
 }
 
 export function parseKeystrokes(value: unknown): readonly Keystroke[] | null {
@@ -315,6 +365,8 @@ export function toWpm(cpm: number): number {
 }
 
 export type AttemptSummary = {
+  firstCharacter: boolean; // a first letter attempt has no grade or speed to show
+  xp: number;
   score: Score;
   wpm: number;
   globalCpm: number;

@@ -3,13 +3,16 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updatePunctuationRequired } from '@/actions/punctuation';
+import { updateFirstCharacter } from '@/actions/rewards';
 import { updateReviewSettings } from '@/actions/reviewSettings';
-import { Asterisk } from 'lucide-react';
+import { Asterisk, CaseUpper } from 'lucide-react';
 
 import { Input } from '@/component-library/input';
 import { Label } from '@/component-library/label';
+import { Toggle } from '@/component-library/toggle';
 import { toast } from '@/component-library/toast/use-toast';
 import { ToggleGroup, ToggleGroupItem } from '@/component-library/toggle-group';
+import { FIRST_CHARACTER_LEVEL } from '@/lib/unlocks';
 import { REVIEW_LIMIT_MAX, REVIEW_LIMIT_MIN } from '@/lib/reviewSettings';
 
 const stackedToggleClass =
@@ -18,16 +21,22 @@ const stackedToggleClass =
 const ReviewSection = ({
   reviewLimit,
   punctuationRequired,
+  firstCharacter,
+  level,
 }: {
   reviewLimit: number;
   punctuationRequired: boolean;
+  firstCharacter: boolean;
+  level: number;
 }) => {
   const router = useRouter();
   const [limit, setLimit] = useState(String(reviewLimit));
   const [seenLimit, setSeenLimit] = useState(reviewLimit);
   const [requirePunctuation, setRequirePunctuation] = useState(punctuationRequired);
   const [seenRequired, setSeenRequired] = useState(punctuationRequired);
+  const [firstCharacterOn, setFirstCharacterOn] = useState(firstCharacter);
   const [saving, setSaving] = useState(false);
+  const firstCharacterLocked = level < FIRST_CHARACTER_LEVEL;
 
   if (reviewLimit !== seenLimit) {
     setSeenLimit(reviewLimit);
@@ -126,6 +135,34 @@ const ReviewSection = ({
             <span className="min-w-0 text-balance">Skip punctuation</span>
           </ToggleGroupItem>
         </ToggleGroup>
+      </div>
+      <div>
+        <Toggle
+          variant="outline"
+          className="gap-2"
+          pressed={!firstCharacterLocked && firstCharacterOn}
+          disabled={firstCharacterLocked}
+          aria-describedby="firstCharacter-help"
+          onPressedChange={(next) => {
+            setFirstCharacterOn(next);
+            void updateFirstCharacter({ firstCharacter: next })
+              .catch(() => ({ error: 'This setting could not be saved.' }))
+              .then((result) => {
+                if ('error' in result) {
+                  setFirstCharacterOn(!next);
+                  toast({ variant: 'error', description: result.error });
+                }
+              });
+          }}
+        >
+          <CaseUpper />
+          First letter mode
+        </Toggle>
+        <p id="firstCharacter-help" className="mt-2 text-sm text-muted-foreground">
+          {firstCharacterLocked
+            ? `Unlocks at level ${FIRST_CHARACTER_LEVEL}.`
+            : 'Type only the first letter of each word. These reviews pay no XP.'}
+        </p>
       </div>
     </div>
   );

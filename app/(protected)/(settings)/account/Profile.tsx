@@ -13,6 +13,7 @@ import {
   rememberSettingsSection,
   settingsSectionHref,
 } from '@/lib/settingsSection';
+import type { CosmeticValue } from '@/lib/unlocks';
 import ProfileImageEditor from './ProfileImageEditor';
 import type { SettingsSection } from './SettingsPanel';
 
@@ -30,6 +31,8 @@ const Profile = ({
   memberSince,
   image,
   experience,
+  title,
+  frame,
   children,
 }: {
   tab: ProfileTab;
@@ -40,6 +43,8 @@ const Profile = ({
   memberSince: string;
   image: string | null;
   experience: number;
+  title: string | null;
+  frame: CosmeticValue<'profileFrame'>;
   children: ReactNode;
 }) => {
   const router = useRouter();
@@ -81,6 +86,7 @@ const Profile = ({
     <div className="flex w-full min-w-0 flex-col gap-8">
       <ProfileSummary
         username={username}
+        title={title}
         memberSince={memberSince}
         experience={experience}
         mark={
@@ -88,6 +94,7 @@ const Profile = ({
             <ProfileMark
               name={username}
               image={shownImage}
+              frame={frame}
               className="size-20 text-2xl md:size-24 md:text-3xl"
             />
             <ProfileImageEditor onSaved={setShownImage} />

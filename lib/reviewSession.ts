@@ -6,36 +6,6 @@ export type LatestSession = {
   readonly finishedVerseIds: readonly number[];
 };
 
-export type ReviewSession =
-  | {
-      readonly sessionId: string;
-      readonly resumed: true;
-      readonly finishedVerseIds: readonly number[];
-    }
-  | {
-      readonly resumed: false;
-      readonly finishedVerseIds: readonly [];
-    };
-
-export type ReviewSessionAttempt = {
-  readonly sessionId: string;
-  readonly userVerseId: number;
-};
-
-export function openReviewSession(input: {
-  readonly latestSession: LatestSession | null;
-}): ReviewSession {
-  const latest = input.latestSession;
-  if (latest !== null && latest.endedAt === null) {
-    return {
-      sessionId: latest.id,
-      resumed: true,
-      finishedVerseIds: latest.finishedVerseIds,
-    };
-  }
-  return { resumed: false, finishedVerseIds: [] };
-}
-
 export type StoredReviewSession = LatestSession & {
   readonly planned: boolean;
 };
@@ -85,13 +55,6 @@ export function chooseReviewSession(input: {
   return { kind: 'start' };
 }
 
-export function recordReviewSessionAttempts(input: {
-  readonly sessionId: string;
-  readonly verseIds: readonly number[];
-}): readonly ReviewSessionAttempt[] {
-  return input.verseIds.map((userVerseId) => ({ sessionId: input.sessionId, userVerseId }));
-}
-
 export type ReviewSessionRequest =
   | { readonly kind: 'due' }
   | { readonly kind: 'all' }
@@ -130,9 +93,9 @@ export type FinishedVerse = {
   readonly reviewId: number | null;
   readonly reference: string;
   readonly translation: string;
-  readonly grade: number;
+  readonly grade: number | null; // null for a first letter attempt, as is wpm
   readonly difficulty: number;
-  readonly wpm: number;
+  readonly wpm: number | null;
 };
 
 export type ResumedSummary = {

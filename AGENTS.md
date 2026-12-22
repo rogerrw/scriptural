@@ -44,7 +44,7 @@ The Bible seed, `npm run seed`, is not part of a deploy. It reads `HOLYBOOKS_PAT
 
 One `UserVerse` is one user, book, chapter, verse, and translation. ESV and KJV of one reference are two rows.
 
-Header **Daily Review** writes those attempts as `UserVerseReview` rows with `reviewedAt` null. When an open planned session still has an unreviewed row for that verse, `recordAttempt` updates that row. A repeated `attemptId` returns the stored summary and writes nothing. `highestScore` moves only upward. `recordAttempt` uses `Math.max`.
+Header **Daily Review** writes those attempts as `UserVerseReview` rows with `reviewedAt` null. When an open planned session still has an unreviewed row for that verse, `recordAttempt` updates that row, whichever review the verse was typed in. A row typed outside its plan stores that session in `typedSessionId`. The stored difficulty is the one on screen, which is 0 outside Daily Review. The passage text comes from Postgres, and an attempt with other text is refused. `lib/storeAttempt.ts` holds that write. A repeated `attemptId` returns the stored summary and writes nothing. `highestScore` moves only upward. `recordAttempt` uses `Math.max`.
 
 `nextReviewAt` in `lib/nextReviewAt.ts` delays the next review by 0, 1, 2, 4, 7, or 14 days from the grade just stored. A delay of one day or more falls at local midnight in the account timezone.
 
@@ -52,25 +52,37 @@ Reload resumes the open `ReviewSession`, the row whose `endedAt` is null, from p
 
 **Review** on a verse set opens that set's verses even when none are due, capped at `reviewLimit`. **Review** on All verses opens every verse for that user. **Continue** on the end screen opens every verse for that user, soonest `nextReviewAt` first, including verses that are not due. A null `nextReviewAt` sorts before any timestamp. Continue does not resume an open session. It ends any open unplanned session, then starts a new one. The open Daily Review plan stays open. The card keyboard uses `selectCardReviewSession`. That walk starts at the chosen verse, follows list order, ignores the due filter, and stops at `reviewLimit`.
 
+**Redo** is a practice pass. `gradePractice` grades it and writes nothing. A planned session ends only when every planned row is typed.
+
 The Stats pane count of completed review sessions counts rows with `endedAt` set. The end screen speed is the speed of that session.
 
 ### Verse ownership
 
 Verse and verse set reads and writes take the user id from `auth()`, never from an argument. Another person's set and a missing set both return "Verse set not found". `addVerseToSet` checks the set's owner before it saves the verse, and a repeated add returns "Already in this set". `insertVerseSetVerse` in `lib/verseSets.ts` locks the set row, because `VerseSetVerse` has no unique key. `fetchVerse` and `/api/fetch_verse` return "Unauthorized" without a session.
 
+### Gamification
+
+[Experience](docs/prd/experience.md) has the rates and the ladder. `storeAttempt` writes the grade, one `XpEvent`, and `User.experience` in one transaction. Every scored review has an event, even one that pays 0, because `scripts/backfill-gamification.ts` treats a review without one as not yet credited. Run that script by hand once, after the migration reaches a database.
+
+`UserVerseReview.recall` is the difficulty proven from memory. It is null for a revealed or first letter attempt, and for an old review whose difficulty is unknown. Ranks read `recall`, not `difficulty`.
+
+Ranks, streaks, and freezes are computed from history and are not stored. Achievements are stored in `UserAchievement` and are never removed. `finishSession` writes the ones the history now supports, and the Stats pane does too, so a sitting that never ends still catches up. Achievement ids are also values of `User.title`, so an id cannot be renamed.
+
+`lib/unlocks.ts` is the only list of levels. `updateCosmetic`, `updateTitle`, `updateFirstCharacter`, and `updateAppearance` check it on the server. Cosmetics and the title are in **Appearance** under **Rewards**.
+
 ### Profile
 
-`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. The level bar reads `User.experience` through `experienceLevel` in `lib/experience.ts`. Nothing writes that column yet, so every account is at level 1.
+`publicProfile` in `lib/profile.ts` reads `User.name` as the username and the month and year of `created_at` as member since. The month uses the account timezone from `accountTimeZone`. The profile header on `/account` reads those two columns and writes neither. It shows `User.image` when that value is an `http` or `https` URL or the saved profile image path, and otherwise the first letter of the username. The level bar reads `User.experience` through `experienceLevel` in `lib/experience.ts`. The chosen title and frame show there too.
 
 **Edit** under that mark opens a file picker. A chosen image opens a crop, and the circle can be dragged over the picture. Saving writes a 192 pixel JPEG to `User.imageData` and sets `User.image` to `/api/profile-image?v=` plus the save time. A failed save shows an error toast. A successful save shows none.
 
 Opening `/account` without a tab restores the last tab. Stats returns to `/account?tab=stats`. Friends returns to `/account?tab=friends`. Settings returns to `/account?tab=settings&section=` plus the last pane, Account, Review, Appearance, or Notifications. Choosing a tab writes the `account-tab` cookie. Choosing a pane also writes the `settings-section` cookie.
 
-The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts, the seven-day streak, and the year heatmap are on the Stats pane. From `md` up that pane is centered and matches the settings width. Below `md` the year heatmap scrolls inside the pane, and the pane stays within the screen. `/` shows nothing. Below `md` that route is the Global tab, with a trophy icon.
+The Account pane shows `User.email` in a read-only field and writes neither that column nor password, `emailVerified`, `role`, `image`, or `experience`. Timezone is in that pane and saves when the select changes. The review limit is a number from 1 to 25 and saves when the field blurs. From `md` up that field is only wide enough for the number, and the help text says the maximum is 25. A failed settings save shows an error toast. A successful save shows none. Practice counts, the streak, ranks, achievements, and the year heatmap are on the Stats pane. From `md` up that pane is centered and matches the settings width. Below `md` the year heatmap scrolls inside the pane, and the pane stays within the screen. `/` shows the level, the streak, a Daily Review button, and ranks. Below `md` that route is the Home tab.
 
 ### Friends
 
-`/users/[id]` shows another person's profile to anyone signed in. Your own id redirects to `/account`. An unknown or unverified user is a 404. `loadMemberProfile` in `lib/publicProfile.ts` builds the result field by field: username, member since, picture, experience, friend count, practice counts, seven-day streak, and year heatmap. Email, settings, timezone, verse names, and scores never leave it. Dates use the profile owner's timezone. `loadReviewYear` serves only the session user.
+`/users/[id]` shows another person's profile to anyone signed in. Your own id redirects to `/account`. An unknown or unverified user is a 404. `loadMemberProfile` in `lib/publicProfile.ts` builds the result field by field: username, member since, picture, experience, chosen title, profile frame, friend count, practice counts, seven-day streak, and year heatmap. Email, settings, timezone, verse names, scores, and the rest of the achievement list never leave it. Dates use the profile owner's timezone. `loadReviewYear` serves only the session user.
 
 `User.image` for an upload is a path that serves the session user's own picture. `memberImageUrl` turns it into `/api/profile-image/[userId]` wherever another person sees it.
 
@@ -92,6 +104,6 @@ Apple accounts match on provider `apple` and `providerAccountId` in `decideApple
 
 Account settings are columns on `User`. `viewMode` defaults to `dark`. `lightTheme` defaults to `sumi-e`. `darkTheme` defaults to `dark`. The light id `paper` was renamed to `sumi-e`.
 
-`lib/theme.ts` lists the ids. A null or unknown stored value resolves to that column's default. `updateAppearance` in `actions/theme.ts` is the only writer. It refuses a value outside the list.
+`lib/theme.ts` lists the ids. `gethsemane` is a dark theme that opens at level 3, and `galilee` is a light theme that opens at level 20. Both ids sit on the `html` element as `data-light-theme` and `data-dark-theme`, so a view mode change needs no other attribute. A null or unknown stored value resolves to that column's default. `updateAppearance` in `actions/theme.ts` is the only writer. It refuses a value outside the list.
 
 `app/layout.tsx` reads the three fields from the session. The `jwt` callback in `auth.ts` copies them from the user row. Signed-in people switch `viewMode` from the footer at `md` and up, from the labeled row at the top of the header menu below `md`, and from the Light and Dark toggle group in **Appearance**. That menu has no account link. The profile button opens `/account`. Below `md` the menu pins a divider, **About**, **Support**, **Terms**, **Privacy**, and **Logout** to the bottom of the drawer. **Appearance** edits `lightTheme` and `darkTheme`. The control sets the `dark` class and `data-mode` before `updateAppearance` responds. **Appearance** updates its selected id before that call responds. Both write the saved value onto the session. A rejected save restores the previous value. With no session the control is absent, and the page stays dark.

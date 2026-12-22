@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import ProfileStats from '@/component-library/profile-stats';
 import { ReviewYearHeatmap } from '@/component-library/review-year-grid';
+import { awardAchievements, loadRanks } from '@/lib/progress';
 import { loadProfileStats } from '@/lib/profileStats';
 import { accountTimeZone } from '@/lib/reviewSettings';
 import prisma from '@/prisma';
@@ -17,9 +18,22 @@ const AccountStats = async () => {
     select: { timezone: true },
   });
   const timeZone = accountTimeZone(account?.timezone ?? null);
-  const stats = await loadProfileStats(prisma, userId, timeZone, new Date());
+  const now = new Date();
+  await awardAchievements(prisma, userId, now);
+  const [stats, ranks, achievements] = await Promise.all([
+    loadProfileStats(prisma, userId, timeZone, now),
+    loadRanks(prisma, userId, timeZone),
+    prisma.userAchievement.findMany({ where: { userId }, select: { achievementId: true } }),
+  ]);
 
-  return <ProfileStats stats={stats} heatmap={<ReviewYearHeatmap timeZone={timeZone} />} />;
+  return (
+    <ProfileStats
+      stats={stats}
+      ranks={[...ranks.values()]}
+      achievements={achievements.map(({ achievementId }) => achievementId)}
+      heatmap={<ReviewYearHeatmap timeZone={timeZone} />}
+    />
+  );
 };
 
 export default AccountStats;

@@ -25,6 +25,7 @@ import {
   type LightThemeId,
   type ViewMode,
 } from '@/lib/theme';
+import { themeLevel } from '@/lib/unlocks';
 
 function applyViewMode(viewMode: ViewMode) {
   const markers = themeMarkers(viewMode);
@@ -39,10 +40,12 @@ const AppearanceSection = ({
   lightTheme,
   darkTheme,
   viewMode,
+  level,
 }: {
   lightTheme: LightThemeId;
   darkTheme: DarkThemeId;
   viewMode: ViewMode;
+  level: number;
 }) => {
   const router = useRouter();
   const { update } = useSession();
@@ -205,8 +208,13 @@ const AppearanceSection = ({
             </SelectTrigger>
             <SelectContent>
               {LIGHT_THEME_OPTIONS.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
+                <SelectItem
+                  key={option.id}
+                  value={option.id}
+                  disabled={themeLevel(option.id) > level}
+                >
                   {option.label}
+                  {themeLevel(option.id) > level ? ` (level ${themeLevel(option.id)})` : ''}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -220,8 +228,13 @@ const AppearanceSection = ({
             </SelectTrigger>
             <SelectContent>
               {DARK_THEME_OPTIONS.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
+                <SelectItem
+                  key={option.id}
+                  value={option.id}
+                  disabled={themeLevel(option.id) > level}
+                >
                   {option.label}
+                  {themeLevel(option.id) > level ? ` (level ${themeLevel(option.id)})` : ''}
                 </SelectItem>
               ))}
             </SelectContent>

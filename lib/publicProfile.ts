@@ -1,8 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
+import { achievementById } from './achievements.ts';
 import { memberImageUrl, publicProfile } from './profile.ts';
 import { loadProfileStats, loadProfileYear, type ProfileStats } from './profileStats.ts';
 import type { ReviewYear } from './review-year.ts';
 import { accountTimeZone } from './reviewSettings.ts';
+import { COSMETICS, type CosmeticValue } from './unlocks.ts';
 
 type ProfileDb = Pick<
   PrismaClient,
@@ -15,6 +17,8 @@ export type MemberProfile = {
   memberSince: string;
   image: string | null;
   experience: number;
+  title: string | null;
+  frame: CosmeticValue<'profileFrame'>;
   friendCount: number;
   stats: ProfileStats;
   year: ReviewYear;
@@ -35,6 +39,8 @@ export async function loadMemberProfile(
       timezone: true,
       image: true,
       experience: true,
+      title: true,
+      profileFrame: true,
     },
   });
   if (!user) {
@@ -55,6 +61,11 @@ export async function loadMemberProfile(
     ...publicProfile(user),
     image: memberImageUrl(user.id, user.image),
     experience: user.experience,
+    title: achievementById(user.title)?.name ?? null,
+    frame: (
+      COSMETICS.profileFrame.find((option) => option.id === user.profileFrame) ??
+      COSMETICS.profileFrame[0]
+    ).id,
     friendCount,
     stats,
     year,

@@ -177,14 +177,18 @@ test('a public profile holds only the allowed fields', { skip }, async () => {
   assert.ok(profile);
   assert.deepEqual(Object.keys(profile).sort(), [
     'experience',
+    'frame',
     'friendCount',
     'id',
     'image',
     'memberSince',
     'stats',
+    'title',
     'username',
     'year',
   ]);
+  assert.equal(profile.title, null);
+  assert.equal(profile.frame, 'none');
   assert.equal(profile.friendCount, 1);
   assert.doesNotMatch(JSON.stringify(profile), /private\.test|secret-hash|Los_Angeles/);
   assert.equal(await loadMemberProfile(db, 'missing', new Date()), null);

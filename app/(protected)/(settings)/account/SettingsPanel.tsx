@@ -11,9 +11,11 @@ import {
   type SettingsSection,
 } from '@/lib/settingsSection';
 import type { DarkThemeId, LightThemeId, ViewMode } from '@/lib/theme';
+import type { Cosmetics } from '@/lib/unlocks';
 import AccountSection from './AccountSection';
 import AppearanceSection from '../preferences/AppearanceSection';
 import ReviewSection from '../preferences/ReviewSection';
+import RewardsSection from '../preferences/RewardsSection';
 
 export type { SettingsSection };
 
@@ -33,6 +35,11 @@ const SettingsPanel = ({
   lightTheme,
   darkTheme,
   viewMode,
+  level,
+  firstCharacter,
+  cosmetics,
+  title,
+  achievements,
 }: {
   section: SettingsSection;
   reviewLimit: number;
@@ -42,6 +49,11 @@ const SettingsPanel = ({
   lightTheme: LightThemeId;
   darkTheme: DarkThemeId;
   viewMode: ViewMode;
+  level: number;
+  firstCharacter: boolean;
+  cosmetics: Cosmetics;
+  title: string | null;
+  achievements: readonly string[];
 }) => {
   const router = useRouter();
 
@@ -84,10 +96,26 @@ const SettingsPanel = ({
           <AccountSection email={email} timezone={timezone} />
         </div>
         <div className={cn(section !== 'review' && 'md:hidden')}>
-          <ReviewSection reviewLimit={reviewLimit} punctuationRequired={punctuationRequired} />
+          <ReviewSection
+            reviewLimit={reviewLimit}
+            punctuationRequired={punctuationRequired}
+            firstCharacter={firstCharacter}
+            level={level}
+          />
         </div>
         <div className={cn(section !== 'appearance' && 'md:hidden')}>
-          <AppearanceSection lightTheme={lightTheme} darkTheme={darkTheme} viewMode={viewMode} />
+          <AppearanceSection
+            lightTheme={lightTheme}
+            darkTheme={darkTheme}
+            viewMode={viewMode}
+            level={level}
+          />
+          <RewardsSection
+            level={level}
+            cosmetics={cosmetics}
+            title={title}
+            achievements={achievements}
+          />
         </div>
         <div className={cn(section !== 'notifications' && 'md:hidden')}>
           <div className="flex flex-col gap-4">

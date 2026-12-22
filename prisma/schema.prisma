@@ -33,6 +33,14 @@ model User {
   reviewSessions ReviewSession[]
   sentFriendships     Friendship[] @relation("FriendshipRequester")
   receivedFriendships Friendship[] @relation("FriendshipRecipient")
+  firstCharacter      Boolean         @default(false) @map("first_character")
+  caretStyle          String          @default("bar") @map("caret_style")
+  typingFont          String          @default("mono") @map("typing_font")
+  completionEffect    String          @default("none") @map("completion_effect")
+  profileFrame        String          @default("none") @map("profile_frame")
+  title               String? // an id from lib/achievements.ts the person has earned
+  xpEvents            XpEvent[]
+  achievements        UserAchievement[]
 
   @@map("users")
 }
@@ -109,12 +117,18 @@ model UserVerseReview {
   elapsedMs       Int?
   cpm             Float?
   keystrokes      Json?
+  recall          Int? // difficulty proven from memory; null when revealed, first-letter, or unknown
+  firstCharacter  Boolean   @default(false) @map("first_character")
+  typedSessionId  String?   @map("typed_session_id") // set when a planned row was typed in another session
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   userVerse       UserVerse     @relation(fields: [userVerseId], references: [id])
-  reviewSession   ReviewSession @relation(fields: [reviewSessionId], references: [id])
+  reviewSession   ReviewSession @relation("PlannedReviews", fields: [reviewSessionId], references: [id])
+  typedSession    ReviewSession? @relation("TypedReviews", fields: [typedSessionId], references: [id])
+  xpEvent         XpEvent?
 
   @@index([userVerseId])
+  @@index([typedSessionId])
   @@map("user_verse_reviews")
 }
 
@@ -125,11 +139,38 @@ model ReviewSession {
   endedAt          DateTime?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
-  userVerseReviews UserVerseReview[]
+  userVerseReviews UserVerseReview[] @relation("PlannedReviews")
+  typedReviews     UserVerseReview[] @relation("TypedReviews")
   user             User              @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
   @@map("review_sessions")
+}
+
+// One row per scored review, including reviews that paid 0. The sum for a
+// person equals User.experience.
+model XpEvent {
+  id        Int             @id @default(autoincrement())
+  userId    String          @map("user_id")
+  reviewId  Int             @unique @map("review_id")
+  amount    Int
+  kind      XpEventKind
+  createdAt DateTime        @default(now()) @map("created_at")
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  review    UserVerseReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("xp_events")
+}
+
+model UserAchievement {
+  userId        String   @map("user_id")
+  achievementId String   @map("achievement_id") // an id from lib/achievements.ts
+  earnedAt      DateTime @default(now()) @map("earned_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+  @@map("user_achievements")
 }
 
 model VerseSet {
@@ -208,6 +249,11 @@ model BibleVerse {
 enum Testament {
   OT
   NT
+}
+
+enum XpEventKind {
+  REVIEW
+  BACKFILL
 }
 
 enum FriendshipStatus {

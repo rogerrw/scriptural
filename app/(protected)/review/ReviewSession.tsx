@@ -4,30 +4,41 @@ import Link from 'next/link';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { endReviewSession } from '@/actions/endReviewSession';
+import { gradePractice } from '@/actions/gradePractice';
 import { recordAttempt } from '@/actions/recordAttempt';
 import { FormError } from '@/app/ui/formMessage';
 import { Button } from '@/component-library/button';
 import { Card, CardContent } from '@/component-library/card';
-import VerseTyper, { VerseTypedText } from '@/component-library/verseTyper';
+import VerseTyper, { VerseTypedText, type TypedHow } from '@/component-library/verseTyper';
+import CompletionEffect from './CompletionEffect';
 import ScoreRing from './ScoreRing';
+import SessionRewards from './SessionRewards';
 import {
   hideOffset,
   type FinishedVerse,
   type ResumedSummary,
   type ReviewSessionVerse,
 } from '@/lib/reviewSession';
-import type { AttemptSummary, FinishedAttempt } from '@/lib/typing';
+import type { SessionReward } from '@/lib/progress';
+import { toWpm, type AttemptSummary, type FinishedAttempt, type Score } from '@/lib/typing';
+import type { Cosmetics } from '@/lib/unlocks';
+
+// A practice pass is graded and shown, and never saved.
+type Practice = { score: Score | null; typed: string }; // null score: first letter mode
+
+type SummaryStage = {
+  kind: 'summary';
+  summary: AttemptSummary;
+  typed: string;
+  pass: number;
+  reviewId: number;
+  fromResume: boolean;
+  practice: Practice | null;
+};
 
 type Stage =
-  | { kind: 'typing'; pass: number; reviewId: number | null }
-  | {
-      kind: 'summary';
-      summary: AttemptSummary;
-      typed: string;
-      pass: number;
-      reviewId: number;
-      fromResume: boolean;
-    }
+  | { kind: 'typing'; pass: number; recorded: SummaryStage | null }
+  | SummaryStage
   | { kind: 'ended' };
 
 type ReviewSessionProps = {
@@ -37,6 +48,9 @@ type ReviewSessionProps = {
   finished: readonly FinishedVerse[];
   resume: ResumedSummary | null;
   punctuationRequired: boolean;
+  firstCharacter: boolean;
+  firstCharacterUnlocked: boolean;
+  cosmetics: Cosmetics;
 };
 
 function writeSummaryId(reviewId: number | null) {
@@ -67,11 +81,16 @@ function openingStage(
       pass: 0,
       reviewId,
       fromResume: true,
+      practice: null,
     };
   }
   return startIndex >= verses.length
     ? { kind: 'ended' }
-    : { kind: 'typing', pass: 0, reviewId: null };
+    : { kind: 'typing', pass: 0, recorded: null };
+}
+
+function present(values: readonly (number | null)[]): number[] {
+  return values.filter((value): value is number => value !== null);
 }
 
 function mean(values: readonly number[]): number {
@@ -92,6 +111,9 @@ const ReviewSession = ({
   finished: opening,
   resume,
   punctuationRequired,
+  firstCharacter,
+  firstCharacterUnlocked,
+  cosmetics,
 }: ReviewSessionProps) => {
   const queue = queueKey(verses);
   const [seenQueue, setSeenQueue] = useState(queue);
@@ -100,12 +122,13 @@ const ReviewSession = ({
   const [finished, setFinished] = useState<readonly FinishedVerse[]>(opening);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [reward, setReward] = useState<SessionReward | null>(null);
   const queueChanged = seenQueue !== queue;
   const position = queueChanged ? startIndex : index;
   const view: Stage = queueChanged
     ? startIndex >= verses.length
       ? { kind: 'ended' }
-      : { kind: 'typing', pass: 0, reviewId: null }
+      : { kind: 'typing', pass: 0, recorded: null }
     : stage;
   const shownFinished = queueChanged ? opening : finished;
   if (queueChanged) {
@@ -115,6 +138,7 @@ const ReviewSession = ({
     setFinished(opening);
     setError(undefined);
     setBusy(false);
+    setReward(null);
   }
 
   const summaryReviewId = view.kind === 'summary' ? view.reviewId : null;
@@ -123,12 +147,23 @@ const ReviewSession = ({
   }, [summaryReviewId]);
 
   useEffect(() => {
-    if (view.kind === 'ended') {
-      void endReviewSession(sessionId);
+    if (view.kind !== 'ended') {
+      return;
     }
+    let current = true;
+    void endReviewSession(sessionId).then((result) => {
+      if (current) {
+        setReward(result.reward);
+      }
+    });
+    return () => {
+      current = false;
+    };
   }, [view.kind, sessionId]);
 
   if (view.kind === 'ended') {
+    const grades = present(shownFinished.map((verse) => verse.grade));
+    const speeds = present(shownFinished.map((verse) => verse.wpm));
     return (
       <div
         id="review-session-summary"
@@ -138,19 +173,21 @@ const ReviewSession = ({
           <p>
             {shownFinished.length} {shownFinished.length === 1 ? 'verse' : 'verses'} finished
           </p>
-          <p>Average grade {Math.round(mean(shownFinished.map((verse) => verse.grade)))}</p>
-          <p>
-            {Math.round(mean(shownFinished.map((verse) => verse.wpm)))} words per minute for this
-            review session
-          </p>
+          {grades.length > 0 ? <p>Average grade {Math.round(mean(grades))}</p> : null}
+          {speeds.length > 0 ? (
+            <p>{Math.round(mean(speeds))} words per minute for this review session</p>
+          ) : null}
         </div>
+        {reward ? <SessionRewards reward={reward} /> : null}
         <details className="font-mono text-sm">
           <summary className="cursor-pointer">Verses in this review session</summary>
           <ul className="mt-4 space-y-2">
             {shownFinished.map((verse, index) => (
               <li key={verse.reviewId ?? index}>
-                {verse.reference} {verse.translation}, grade {Math.round(verse.grade)}, difficulty{' '}
-                {verse.difficulty}, {Math.round(verse.wpm)} words per minute
+                {verse.reference} {verse.translation}
+                {verse.grade === null || verse.wpm === null
+                  ? ', first character'
+                  : `, grade ${Math.round(verse.grade)}, difficulty ${verse.difficulty}, ${Math.round(verse.wpm)} words per minute`}
               </li>
             ))}
           </ul>
@@ -179,32 +216,53 @@ const ReviewSession = ({
         : position + 1;
     const last = nextIndex >= verses.length;
     const forwardLabel = last ? 'End review' : 'Next verse';
+    const { practice, summary } = view;
+    const score = practice ? practice.score : summary.firstCharacter ? null : summary.score;
     return (
       <div
         id="attempt-summary"
         className="fadein mx-auto flex w-full max-w-3xl flex-col items-center gap-8 pb-8"
       >
         <FormError message={error} />
-        <Card className="w-full rounded-lg border-none bg-popover text-foreground shadow-none outline-none dark:bg-gray-900 dark:text-gray-300">
+        <Card className="w-full rounded-lg border-none bg-typer text-foreground shadow-none outline-none dark:text-gray-300">
           <div className="flex flex-col px-6 py-6 md:px-12 md:py-8">
             <p className="shrink-0 text-center font-mono text-sm text-muted-foreground dark:text-gray-400">
               {verse.reference} {verse.translation}
             </p>
             <div className="mt-6 md:mt-8">
-              <VerseTypedText verseText={verse.verseText} typed={view.typed} />
+              <VerseTypedText verseText={verse.verseText} typed={practice?.typed ?? view.typed} />
             </div>
           </div>
         </Card>
         <Card className="w-full border-none bg-card shadow-none">
           <CardContent className="flex items-center gap-6 p-6 sm:gap-10 sm:p-8">
-            <ScoreRing score={view.summary.score.grade} />
+            {score ? (
+              <CompletionEffect
+                effect={view.fromResume || practice ? 'none' : cosmetics.completionEffect}
+              >
+                <ScoreRing score={score.grade} />
+              </CompletionEffect>
+            ) : null}
             <div className="min-w-0 flex-1 space-y-2 font-mono">
-              <p>Errors {view.summary.score.errorCount}</p>
-              <p>
-                Speed {Math.round(view.summary.score.cpm)} characters per minute (
-                {Math.round(view.summary.wpm)} words per minute)
-              </p>
-              <p>Overall speed {Math.round(view.summary.globalCpm)} characters per minute</p>
+              {practice ? <p className="text-primary">Practice pass, not saved</p> : null}
+              {practice && !summary.firstCharacter ? (
+                <p>Recorded grade {Math.round(summary.score.grade)}</p>
+              ) : null}
+              {score ? (
+                <>
+                  <p>Errors {score.errorCount}</p>
+                  <p>
+                    Speed {Math.round(score.cpm)} characters per minute (
+                    {Math.round(toWpm(score.cpm))} words per minute)
+                  </p>
+                  <p>Overall speed {Math.round(summary.globalCpm)} characters per minute</p>
+                </>
+              ) : (
+                <p>First character</p>
+              )}
+              {practice || summary.firstCharacter ? null : (
+                <p className="text-primary">+{summary.xp} XP</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -217,7 +275,11 @@ const ReviewSession = ({
             disabled={busy}
             onClick={() => {
               setError(undefined);
-              setStage({ kind: 'typing', pass: view.pass + 1, reviewId: view.reviewId });
+              setStage({
+                kind: 'typing',
+                pass: view.pass + 1,
+                recorded: { ...view, practice: null },
+              });
             }}
           >
             <RotateCcw />
@@ -234,7 +296,7 @@ const ReviewSession = ({
                 return;
               }
               setIndex(nextIndex);
-              setStage({ kind: 'typing', pass: 0, reviewId: null });
+              setStage({ kind: 'typing', pass: 0, recorded: null });
             }}
           >
             <ArrowRight />
@@ -257,13 +319,44 @@ const ReviewSession = ({
         difficulty={verse.difficulty}
         hideOffset={hideOffset(verses, position)}
         punctuationRequired={punctuationRequired}
-        onComplete={(attempt: FinishedAttempt) => {
+        firstCharacter={firstCharacter}
+        firstCharacterUnlocked={firstCharacterUnlocked}
+        caretStyle={cosmetics.caretStyle}
+        typingFont={cosmetics.typingFont}
+        onComplete={(attempt: FinishedAttempt, how: TypedHow) => {
           const keystrokes = attempt.keystrokes.map((keystroke) =>
             keystroke.kind === 'insert'
               ? { kind: 'insert' as const, char: keystroke.char, t: keystroke.t }
               : { kind: 'delete' as const, t: keystroke.t },
           );
-          const onShownSession = view.pass > 0 || verse.reviewId === null;
+          const { recorded } = view;
+          if (recorded) {
+            const practiced = (score: Score | null) => {
+              setBusy(false);
+              setStage({ ...recorded, pass: view.pass, practice: { score, typed: attempt.typed } });
+            };
+            const failed = (message: string) => {
+              setBusy(false);
+              setError(message);
+              setStage({ ...recorded, pass: view.pass });
+            };
+            setError(undefined);
+            if (how.firstCharacter) {
+              practiced(null);
+              return;
+            }
+            setBusy(true);
+            void gradePractice({
+              reviewId: recorded.reviewId,
+              verseText: verse.verseText,
+              keystrokes,
+            })
+              .then((result) =>
+                'error' in result ? failed(result.error) : practiced(result.score),
+              )
+              .catch(() => failed('The practice pass could not be graded.'));
+            return;
+          }
           setBusy(true);
           void recordAttempt({
             attemptId: crypto.randomUUID(),
@@ -273,7 +366,8 @@ const ReviewSession = ({
             translation: verse.translation,
             verseText: verse.verseText,
             keystrokes,
-            ...(onShownSession ? { sessionId } : {}),
+            ...how,
+            ...(verse.reviewId === null ? { sessionId } : {}),
           })
             .then((result) => {
               setBusy(false);
@@ -289,9 +383,9 @@ const ReviewSession = ({
                   reviewId: result.reviewId,
                   reference: verse.reference,
                   translation: verse.translation,
-                  grade: result.summary.score.grade,
+                  grade: result.summary.firstCharacter ? null : result.summary.score.grade,
                   difficulty: result.summary.score.difficulty,
-                  wpm: result.summary.wpm,
+                  wpm: result.summary.firstCharacter ? null : result.summary.wpm,
                 },
               ]);
               setStage({
@@ -301,6 +395,7 @@ const ReviewSession = ({
                 pass: view.pass,
                 reviewId: result.reviewId,
                 fromResume: false,
+                practice: null,
               });
             })
             .catch(() => {

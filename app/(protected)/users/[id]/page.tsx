@@ -33,12 +33,14 @@ const UserPage = async ({ params }: { params: Promise<{ id: string }> }) => {
     <div className="flex w-full min-w-0 flex-col gap-8">
       <ProfileSummary
         username={profile.username}
+        title={profile.title}
         memberSince={profile.memberSince}
         experience={profile.experience}
         mark={
           <ProfileMark
             name={profile.username}
             image={profile.image}
+            frame={profile.frame}
             className="size-20 text-2xl md:size-24 md:text-3xl"
           />
         }
