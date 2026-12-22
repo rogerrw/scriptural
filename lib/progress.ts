@@ -155,13 +155,13 @@ async function loadFacts(db: Db, userId: string, now: Date): Promise<Achievement
 }
 
 /** Saves every achievement the person's history now supports. None is ever taken back. */
-export async function awardAchievements(db: Db, userId: string, now: Date): Promise<void> {
+export async function awardAchievements(db: Db, userId: string, now: Date): Promise<string[]> {
   const held = await db.userAchievement.findMany({
     where: { userId },
     select: { achievementId: true },
   });
   if (held.length >= ACHIEVEMENTS.length) {
-    return;
+    return [];
   }
   const have = new Set(held.map(({ achievementId }) => achievementId));
   const missing = earnedAchievementIds(await loadFacts(db, userId, now)).filter(
@@ -173,6 +173,7 @@ export async function awardAchievements(db: Db, userId: string, now: Date): Prom
       skipDuplicates: true,
     });
   }
+  return missing;
 }
 
 export type SessionReward = {
@@ -205,14 +206,17 @@ export async function finishSession(
   });
   const session = await db.reviewSession.findFirst({
     where: { id: sessionId, userId },
-    select: { planned: true, endedAt: true, createdAt: true },
+    select: { planned: true, endedAt: true },
   });
   if (!session) {
     return { ended: false, reward: null };
   }
-  await awardAchievements(db, userId, now);
+  // Award when this sitting actually ends, so an overlapping Daily Review and
+  // set review cannot both list the same new badges.
+  const earned = closed.count > 0 ? await awardAchievements(db, userId, now) : [];
+  const ids = new Set(earned);
 
-  const [account, paid, earned] = await Promise.all([
+  const [account, paid] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: userId },
       select: { experience: true, timezone: true },
@@ -226,15 +230,10 @@ export async function finishSession(
       },
       _sum: { amount: true },
     }),
-    db.userAchievement.findMany({
-      where: { userId, earnedAt: { gte: session.createdAt } },
-      select: { achievementId: true },
-    }),
   ]);
   const xp = paid._sum.amount ?? 0;
   const before = experienceLevel(Math.max(0, account.experience - xp)).level;
   const { level } = experienceLevel(account.experience);
-  const ids = new Set(earned.map(({ achievementId }) => achievementId));
   const streak = session.planned
     ? (await loadStreak(db, userId, accountTimeZone(account.timezone), now)).count
     : null;

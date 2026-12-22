@@ -4,7 +4,6 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import prisma from '@/prisma';
-import { awardAchievements } from '@/lib/progress';
 import { findStoredAttempt, storeAttempt, type StoredAttempt } from '@/lib/storeAttempt';
 import type { Keystroke } from '@/lib/typing';
 
@@ -69,11 +68,5 @@ export async function recordAttempt(
     throw error;
   }
 
-  if (!('error' in result)) {
-    // The grade is already saved. A failure here is made up by the next review.
-    await awardAchievements(prisma, userId, now).catch((error: unknown) => {
-      console.error('Achievements were not checked', error);
-    });
-  }
   return result;
 }

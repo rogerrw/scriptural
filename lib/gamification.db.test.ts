@@ -179,8 +179,12 @@ test('a set review fills the Daily Review row at the difficulty shown', { skip }
   assert.equal(rows[0].typedSessionId, set.id);
   const ended = await db.reviewSession.findUniqueOrThrow({ where: { id: daily.id } });
   assert.deepEqual(ended.endedAt, NOW);
-  assert.equal((await finishSession(db, USER, set.id, NOW)).reward?.xp, 25);
-  assert.equal((await finishSession(db, USER, daily.id, NOW)).reward?.xp, 0);
+  const setEnd = await finishSession(db, USER, set.id, NOW);
+  assert.equal(setEnd.reward?.xp, 25);
+  assert.deepEqual(setEnd.reward?.achievements, ['Beginner']);
+  const dailyEnd = await finishSession(db, USER, daily.id, NOW);
+  assert.equal(dailyEnd.reward?.xp, 0);
+  assert.deepEqual(dailyEnd.reward?.achievements, []);
 });
 
 test('a review after a verse was once typed well is stored at difficulty 0', { skip }, async () => {
