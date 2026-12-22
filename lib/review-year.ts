@@ -44,6 +44,14 @@ export type ReviewYear = {
   readonly legend: typeof HEAT_LEVELS;
 };
 
+export type PastYearWindow = {
+  readonly start: Date;
+  readonly end: Date;
+  readonly weeks: readonly DateWeek[];
+  // The local calendar day of an instant, or null when that day is not one of `weeks`.
+  dayOf(instant: Date): string | null;
+};
+
 export type ReviewYearQuery = {
   readonly start: Date;
   readonly end: Date;
@@ -66,7 +74,7 @@ function utcMidnight(day: TZDate): Date {
   return new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()));
 }
 
-function dateKey(day: TZDate): string {
+export function dateKey(day: TZDate): string {
   return format(day, 'yyyy-MM-dd');
 }
 
@@ -149,25 +157,40 @@ function monthLabels(weeks: readonly DateWeek[]): readonly MonthLabel[] {
   return labels;
 }
 
-export function reviewYearQuery(timeZoneInput: string, now: Date): ReviewYearQuery {
+export function pastYearWindow(timeZoneInput: string, now: Date): PastYearWindow {
   const zone = timeZone(timeZoneInput);
-  const skeleton = weeksOfPastYear(localDay(now, zone));
-  const first = skeleton[0][0];
-  const last = skeleton[skeleton.length - 1][6];
+  const weeks = weeksOfPastYear(localDay(now, zone));
+  const first = weeks[0][0];
+  const last = weeks[weeks.length - 1][6];
   const firstKey = dateKey(first);
   const lastKey = dateKey(last);
 
   return {
     // Two UTC days of slack on each side holds every zone's version of the first and last local day.
-    // `build` keeps the exact days, which keeps a local-midnight solver out of this module.
+    // `dayOf` keeps the exact days, which keeps a local-midnight solver out of this module.
     start: utcMidnight(addDays(first, -2)),
     end: utcMidnight(addDays(last, 2)),
+    weeks,
+
+    dayOf(instant) {
+      const date = dateKey(localDay(instant, zone));
+      return date < firstKey || date > lastKey ? null : date;
+    },
+  };
+}
+
+export function reviewYearQuery(timeZoneInput: string, now: Date): ReviewYearQuery {
+  const { start, end, weeks: skeleton, dayOf } = pastYearWindow(timeZoneInput, now);
+
+  return {
+    start,
+    end,
 
     build(rows) {
       const versesByDate = new Map<string, Set<number>>();
       for (const row of rows) {
-        const date = dateKey(localDay(row.reviewedAt, zone));
-        if (date < firstKey || date > lastKey) {
+        const date = dayOf(row.reviewedAt);
+        if (date === null) {
           continue;
         }
         const verses = versesByDate.get(date) ?? new Set<number>();
