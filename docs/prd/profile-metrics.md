@@ -37,7 +37,7 @@ Two slices. Each one ships alone.
 
 **R6.** An Accuracy card follows the Speed card. The card title is `Accuracy`. The first line reads `Accuracy: 92%` when R3 is 92. The line chart plots R4's accuracy series. The chart is an element with `role="img"` whose accessible name is `Accuracy over the past year`. The y-axis domain is 0 through 100.
 
-**R7.** Both charts are local SVG. They use `currentColor` and `hsl(var(--primary))`. They add no charting library. From `md` up the two cards sit in a two-column grid. Below `md` they stack. Empty series still render the card and the headline, and the plot has no line.
+**R7.** Both charts use the shadcn Chart primitive in `component-library/chart`, backed by Recharts. The line stroke and fill use `hsl(var(--primary))`. From `md` up the two cards sit in a two-column grid. Below `md` they stack. Empty series still render the card and the headline, and the plot has no line. `connectNulls` stays false so a week with no counted review is a gap.
 
 **R8.** Most reviewed is the five `UserVerse` rows for that person with the most finished reviews. A finished review is a `UserVerseReview` whose `reviewedAt` is set, including a first-character finish. The order is finished-review count descending, then `lastReviewedAt` descending with null last, then `id` descending. A person with fewer than five verses shows every verse that has a finished review. A person with none shows the card and the line `No verses yet`.
 

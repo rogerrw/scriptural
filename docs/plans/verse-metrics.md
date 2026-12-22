@@ -23,7 +23,7 @@ Execution starts only on an explicit go.
 - A counted review for the graphs has `reviewedAt`, `cpm`, and `grade` set
 - Most reviewed counts finished reviews, including first-character. Newest is `UserVerse.createdAt`
 - `/` shows Experience (top 10 verified users by points) and Popular verses (top 10 references by distinct people with a finished review)
-- No charting library. Local SVG. No verse text on either new list
+- Shadcn Chart (Recharts) in `component-library/chart`. Line stroke is `hsl(var(--primary))`. No verse text on either new list. Session-user highlight on Global uses primary, not muted.
 - Experience award stays [Experience](../prd/experience.md) R4. The board can ship first; at 0 points the order is account age
 
 ## Landing order

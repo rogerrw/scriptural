@@ -27,7 +27,7 @@ Two slices. Each one ships alone.
 
 **R3.** Each Experience row shows the rank, the profile mark, the username, `Level 2` when that is the level from `experienceLevel`, and `299 XP` when the total is 299. The username links to `/users/[id]`. The row does not show email, verse names, or scores. The mark uses `memberImageUrl`, the same rule `/users/[id]` uses.
 
-**R4.** When the session user is in those ten rows, that row uses `bg-muted`. When the session user is verified and not in those ten, a trailing row after a separator shows that person's rank among verified users, using the same order as R2, and the same columns as R3. An unverified session user has no trailing row.
+**R4.** When the session user is in those ten rows, that row uses the theme primary color as the highlight (`bg-primary/10` and `text-primary` on the rank). When the session user is verified and not in those ten, a trailing row after a separator shows that person's rank among verified users, using the same order as R2, and the same columns as R3. An unverified session user has no trailing row.
 
 **R5.** A person with no verified users to rank sees the Experience card and the line `No experience yet`.
 
