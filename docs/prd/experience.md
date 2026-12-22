@@ -34,7 +34,7 @@ The home page shows practiced verses, completed review sessions, the seven-day s
 
 ## Out of scope
 
-A level-up animation, an award history, a per-verse point total, leaderboards, and spending points are out of scope. Community is out of scope. `lib/experience.ts` exists, and the profile headers read `User.experience` through it. The award in R4 is not built, so the total stays 0. The bar in R5 still belongs on the home page.
+A level-up animation, an award history, a per-verse point total, and spending points are out of scope. Community is out of scope. Leaderboards are [Global leaderboard](global-leaderboard.md). `lib/experience.ts` exists, and the profile headers read `User.experience` through it. The award in R4 is not built, so the total stays 0. The bar in R5 still belongs on the home page.
 
 ## Decided
 

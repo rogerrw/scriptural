@@ -20,7 +20,7 @@ A review row can store a null `cpm`. The average skips nulls.
 
 ## Out of scope
 
-A chart, a per-translation speed, a per-verse speed, and a change to the attempt summary are out of scope. The attempt summary still shows overall speed as characters per minute.
+A per-translation speed, a per-verse speed, and a change to the attempt summary are out of scope. The attempt summary still shows overall speed as characters per minute. The account-wide chart of this number is [Profile metrics](profile-metrics.md), which draws the lifetime line on the Stats pane.
 
 ## Decided
 
