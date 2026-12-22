@@ -66,7 +66,7 @@ Verse and verse set reads and writes take the user id from `auth()`, never from 
 
 `UserVerseReview.recall` is the difficulty proven from memory. It is null for a revealed or first letter attempt, and for an old review whose difficulty is unknown. Ranks read `recall`, not `difficulty`.
 
-Ranks, streaks, and freezes are computed from history and are not stored. Achievements are stored in `UserAchievement` and are never removed. Achievement ids are also values of `User.title`, so an id cannot be renamed.
+Ranks, streaks, and freezes are computed from history and are not stored. Achievements are stored in `UserAchievement` and are never removed. `finishSession` writes the ones the history now supports, and the Stats pane does too, so a sitting that never ends still catches up. Achievement ids are also values of `User.title`, so an id cannot be renamed.
 
 `lib/unlocks.ts` is the only list of levels. `updateCosmetic`, `updateTitle`, `updateFirstCharacter`, and `updateAppearance` check it on the server. Cosmetics and the title are in **Appearance** under **Rewards**.
 
@@ -82,7 +82,7 @@ The Account pane shows `User.email` in a read-only field and writes neither that
 
 ### Friends
 
-`/users/[id]` shows another person's profile to anyone signed in. Your own id redirects to `/account`. An unknown or unverified user is a 404. `loadMemberProfile` in `lib/publicProfile.ts` builds the result field by field: username, member since, picture, experience, friend count, practice counts, seven-day streak, and year heatmap. Email, settings, timezone, verse names, and scores never leave it. Dates use the profile owner's timezone. `loadReviewYear` serves only the session user.
+`/users/[id]` shows another person's profile to anyone signed in. Your own id redirects to `/account`. An unknown or unverified user is a 404. `loadMemberProfile` in `lib/publicProfile.ts` builds the result field by field: username, member since, picture, experience, chosen title, profile frame, friend count, practice counts, seven-day streak, and year heatmap. Email, settings, timezone, verse names, scores, and the rest of the achievement list never leave it. Dates use the profile owner's timezone. `loadReviewYear` serves only the session user.
 
 `User.image` for an upload is a path that serves the session user's own picture. `memberImageUrl` turns it into `/api/profile-image/[userId]` wherever another person sees it.
 
